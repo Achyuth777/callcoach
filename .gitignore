@@ -18,8 +18,9 @@ spikes/**/out/
 .DS_Store
 Thumbs.db
 
-# Local dev test accounts
-.claude/dev-test-accounts.md
+# Local tool settings and notes
+.claude/
+CLAUDE.md
 
 # Backend logs
 backend/logs/

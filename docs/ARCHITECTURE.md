@@ -177,7 +177,7 @@ CallCoach/
 ├─ contracts/        openapi.json (generated, committed) · realtime-protocol.md
 ├─ docs/             PRD.md · ARCHITECTURE.md · PLAN.md · decisions/
 ├─ spikes/           Phase 0 throwaway code (deleted after the ADR is written)
-├─ CLAUDE.md · README.md · .gitignore
+├─ README.md · .gitignore
 ```
 
 ### 5.1 Backend (`backend/src/main/java/com/callcoach/`)
