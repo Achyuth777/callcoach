@@ -1,0 +1,1 @@
+(The candidate has joined the call. Greet them briefly by introducing yourself, say what kind of interview this is, then ask the question for the first topic. Do not ask how they are doing as a separate question.)

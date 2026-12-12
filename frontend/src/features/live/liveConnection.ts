@@ -1,0 +1,111 @@
+import { parseServerMessage, type ClientMessage, type ServerMessage } from './protocol'
+
+export type ConnectionStatus = 'connecting' | 'open' | 'reconnecting' | 'closed' | 'replaced' | 'signedOut' | 'lost'
+
+export interface ConnectionHandlers {
+  onMessage(message: ServerMessage): void
+  onStatus(status: ConnectionStatus): void
+}
+
+/** The server keeps a dropped session for 2 minutes (contract §4); after that there is nothing to rejoin. */
+export const RESUME_WINDOW_MS = 2 * 60_000
+export const PING_INTERVAL_MS = 15_000
+const CLOSE_NORMAL = 1000
+const CLOSE_REPLACED = 4001
+const CLOSE_SIGNED_OUT = 4002
+
+/** The socket URL on the page's own origin (Vite proxies it to the backend in development). */
+export function liveUrl(interviewId: string, location: Location = window.location): string {
+  const scheme = location.protocol === 'https:' ? 'wss' : 'ws'
+  return `${scheme}://${location.host}/api/v1/interviews/${encodeURIComponent(interviewId)}/live`
+}
+
+/**
+ * One live interview socket: pings every 15 s and reconnects with backoff while the server can still resume the
+ * session. The server sends a snapshot after every (re)connect, so no client state has to be replayed.
+ */
+export class LiveConnection {
+  private socket: WebSocket | null = null
+  private pingTimer: ReturnType<typeof setInterval> | undefined
+  private retryTimer: ReturnType<typeof setTimeout> | undefined
+  private droppedAt: number | null = null
+  private attempt = 0
+  private stopped = false
+  private ended = false
+  private readonly url: string
+  private readonly handlers: ConnectionHandlers
+
+  constructor(url: string, handlers: ConnectionHandlers) {
+    this.url = url
+    this.handlers = handlers
+  }
+
+  /**
+   * Connects on the next tick, so a mount that is undone at once (React StrictMode, a quick navigation) never opens
+   * a socket: two sockets for one interview would replace each other (close code 4001).
+   */
+  open(): void {
+    this.stopped = false
+    this.handlers.onStatus('connecting')
+    this.retryTimer = setTimeout(() => this.connect(), 0)
+  }
+
+  /** Sends if connected; returns false when the message could not be sent. */
+  send(message: ClientMessage): boolean {
+    if (this.socket?.readyState !== WebSocket.OPEN) return false
+    this.socket.send(JSON.stringify(message))
+    return true
+  }
+
+  /** Leaves the room. The server keeps the session for the resume window, so coming back is still possible. */
+  close(): void {
+    this.stopped = true
+    clearInterval(this.pingTimer)
+    clearTimeout(this.retryTimer)
+    this.socket?.close(CLOSE_NORMAL)
+    this.socket = null
+  }
+
+  private connect(): void {
+    const socket = new WebSocket(this.url)
+    this.socket = socket
+    socket.onopen = () => {
+      this.attempt = 0
+      this.droppedAt = null
+      this.handlers.onStatus('open')
+      this.pingTimer = setInterval(() => this.send({ type: 'ping' }), PING_INTERVAL_MS)
+    }
+    socket.onmessage = (event: MessageEvent) => {
+      const message = parseServerMessage(event.data)
+      if (!message) return
+      if (message.type === 'session.ended') this.ended = true
+      this.handlers.onMessage(message)
+    }
+    socket.onclose = (event: CloseEvent) => {
+      if (socket !== this.socket) return
+      clearInterval(this.pingTimer)
+      this.socket = null
+      if (this.stopped) return
+      if (this.ended || event.code === CLOSE_NORMAL) {
+        this.handlers.onStatus('closed')
+        return
+      }
+      if (event.code === CLOSE_REPLACED) {
+        this.handlers.onStatus('replaced')
+        return
+      }
+      if (event.code === CLOSE_SIGNED_OUT) {
+        this.handlers.onStatus('signedOut')
+        return
+      }
+      this.droppedAt ??= Date.now()
+      if (Date.now() - this.droppedAt >= RESUME_WINDOW_MS) {
+        this.handlers.onStatus('lost')
+        return
+      }
+      this.handlers.onStatus('reconnecting')
+      const delay = Math.min(10_000, 1_000 * 2 ** this.attempt++)
+      this.retryTimer = setTimeout(() => this.connect(), delay)
+    }
+  }
+}

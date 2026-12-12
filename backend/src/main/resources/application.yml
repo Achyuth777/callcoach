@@ -1,0 +1,128 @@
+spring:
+  application:
+    name: callcoach-backend
+  config:
+    # Local secrets live in backend/.env (git-ignored). Real environment variables take precedence.
+    import: optional:file:.env[.properties]
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/callcoach}
+    username: ${DB_USERNAME:callcoach}
+    # No default: the app must fail fast if the password is not configured.
+    password: ${DB_PASSWORD}
+    hikari:
+      connection-timeout: 5000   # ms; with the database down, say so soon instead of after 30 s
+      data-source-properties:
+        # Constraint errors would otherwise put row contents (what candidates said) into the log.
+        logServerErrorDetail: false
+  jpa:
+    # Flyway owns the schema; Hibernate only checks that entities match it.
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+  mvc:
+    problemdetails:
+      enabled: true
+  session:
+    jdbc:
+      # Flyway creates the spring_session tables (V2); Spring must not.
+      initialize-schema: never
+
+server:
+  # Only this computer can reach the backend; the browser talks to Vite, which forwards to it.
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  port: ${SERVER_PORT:8080}
+  servlet:
+    session:
+      timeout: 2h
+      cookie:
+        http-only: true
+        same-site: lax
+        # Browsers accept Secure cookies on http://localhost, so this stays on in development too.
+        secure: ${COOKIE_SECURE:true}
+  error:
+    include-message: never
+    include-stacktrace: never
+
+logging:
+  # Ids only: never answers, names, emails or keys (ADR 0009). Also on the console; README has examples.
+  file:
+    name: ${LOG_FILE:logs/callcoach.log}
+  logback:
+    rollingpolicy:
+      max-file-size: 5MB
+      max-history: 14        # days
+      total-size-cap: 50MB
+  pattern:
+    # The ids from common/logging/LogContext, when there are any.
+    correlation: "[%X{request:--}] [%X{interview:--}] "
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+springdoc:
+  api-docs:
+    # Off unless asked for: OpenApiContractIT turns it on to regenerate contracts/openapi.json.
+    enabled: ${API_DOCS_ENABLED:false}
+  writer-with-default-pretty-printer: true
+  writer-with-order-by-keys: true
+
+callcoach:
+  consent:
+    # Version of the consent text in frontend/src/features/auth/consentText.ts. Change both together.
+    current-version: "2026-12-09"
+  realtime:                  # contracts/realtime-protocol.md §6
+    # Origins allowed to open the interview socket. Dev: the Vite server. Set ALLOWED_ORIGINS in production.
+    allowed-origins: ${ALLOWED_ORIGINS:http://localhost:5173}
+    max-sessions: 50
+    actor-threads: 8
+    resume-window: 2m        # a dropped connection may come back within this
+    pause-limit: 10m
+    soft-wrap-up-before: 2m  # tell the interviewer to wrap up 2 min before the planned end
+    hard-stop-after: 2m      # end the interview 2 min after the planned end
+    timer-period: 15s
+    idle-timeout: 60s        # close a socket with no message for this long (the browser pings every 15 s)
+    heartbeat-period: 15s
+    abandon-after: 3m        # the sweeper abandons an IN_PROGRESS interview with no heartbeat for this long
+  llm:
+    # gemini (default) or fake (placeholder replies for local UI work; never for real interviews)
+    provider: ${LLM_PROVIDER:gemini}
+    max-output-tokens: 400
+    temperature: 0.7
+    gemini:
+      # Free-tier key from Google AI Studio. Set GEMINI_API_KEY in backend/.env (git-ignored); never commit it.
+      api-key: ${GEMINI_API_KEY:}
+      base-url: https://generativelanguage.googleapis.com/v1beta
+      primary-model: gemini-3.5-flash-lite      # ADR 0002
+      fallback-model: gemini-flash-lite-latest
+      first-token-timeout: 5s
+      stream-timeout: 45s
+      retry-backoff: 500ms
+      max-concurrent-calls: 8
+      evaluator-thinking-level: high        # steadier scores (ADR 0008, decision 16); empty = model default
+  llm-budget:
+    # Requests per day for the whole app. Keep it below the free daily limit shown in Google AI Studio.
+    daily-requests: ${LLM_DAILY_REQUESTS:400}
+  evaluation:                # ADR 0008
+    min-candidate-words: 150 # below this: "not enough to evaluate", no LLM call
+    max-output-tokens: 24576 # includes the model's thinking
+    temperature: 0.0         # repeated scores of one transcript should agree
+    request-timeout: 80s
+    worker:
+      enabled: true
+      poll-interval: 2s
+      max-attempts: 3        # then FAILED until the user retries
+      retry-backoff: 1m      # times the attempt number: free-tier limits are per minute
+      lease: 6m              # longer than the worst case of four requests; then another worker may take over
+      manual-retries-per-hour: 5
+  auth:
+    login-attempts-per-minute: 10
+    registrations-per-hour: 5
+    new-sessions-per-minute: 60

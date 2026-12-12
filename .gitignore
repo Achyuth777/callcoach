@@ -1,0 +1,25 @@
+# Secrets: never commit
+.env
+.env.*
+!.env.example
+
+# Build output and dependencies
+node_modules/
+dist/
+target/
+
+# Phase 0 spike output (measurements, raw provider messages, synthesised audio)
+spikes/**/out/
+
+# Editors and OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Local dev test accounts
+.claude/dev-test-accounts.md
+
+# Backend logs
+backend/logs/

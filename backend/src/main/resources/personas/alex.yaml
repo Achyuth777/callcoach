@@ -1,0 +1,11 @@
+# Interviewer persona (FR-11). The file name must be <key>.yaml.
+key: alex
+name: Alex
+style: friendly
+description: Warm and encouraging. Gives you time to think and helps you get back on track.
+# Browser voice names to try, best first. The browser uses the first one it has, else its default voice.
+voiceHints:
+  - Microsoft Andrew Online (Natural) - English (United States)
+  - Google US English
+  - Microsoft David - English (United States)
+avatarKey: alex

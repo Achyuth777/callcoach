@@ -1,0 +1,46 @@
+import { api, ApiError, resetCsrf } from '../../api/client'
+
+/** The signed-in user, as returned by `GET /auth/me` (backend `MeResponse`). */
+export type Me = {
+  id: string
+  email: string
+  displayName: string
+  consentRequired: boolean
+  admin: boolean
+}
+
+/** The current user, or null when there is no valid session. */
+export async function fetchMe(): Promise<Me | null> {
+  try {
+    return await api<Me>('/auth/me')
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return null
+    throw error
+  }
+}
+
+export async function register(email: string, password: string, displayName: string): Promise<Me> {
+  return api<Me>('/auth/register', { method: 'POST', body: { email, password, displayName } })
+}
+
+export async function login(email: string, password: string): Promise<void> {
+  await api('/auth/login', { method: 'POST', body: { email, password } })
+  resetCsrf() // the server issues a new token after login
+}
+
+export async function logout(): Promise<void> {
+  try {
+    await api('/auth/logout', { method: 'POST' })
+  } finally {
+    resetCsrf()
+  }
+}
+
+export async function acceptConsent(consentVersion: string): Promise<void> {
+  await api('/me/consent', { method: 'POST', body: { consentVersion } })
+}
+
+export async function deleteAccount(): Promise<void> {
+  await api('/me', { method: 'DELETE' })
+  resetCsrf()
+}

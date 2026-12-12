@@ -1,0 +1,60 @@
+import { useState, type FormEvent } from 'react'
+import { PageHeading } from '../../components/PageHeading'
+import { TextField } from '../../components/TextField'
+import { useFocusFirstError } from '../../components/useFocusFirstError'
+import { NO_ERRORS, toFormErrors } from './formErrors'
+import { useAuth } from './useAuth'
+
+export function SignInForm({ onCreateAccount }: { onCreateAccount: () => void }) {
+  const { signIn } = useAuth()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [pending, setPending] = useState(false)
+  const [errors, setErrors] = useState(NO_ERRORS)
+  const form = useFocusFirstError(errors)
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault()
+    setPending(true)
+    setErrors(NO_ERRORS)
+    try {
+      await signIn(email, password)
+    } catch (error) {
+      setErrors(toFormErrors(error))
+      setPending(false)
+    }
+  }
+
+  return (
+    <form
+      ref={form}
+      aria-label="Sign in"
+      onSubmit={handleSubmit}
+      className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+    >
+      <PageHeading title="Sign in" className="text-xl" />
+      {errors.message && (
+        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+          {errors.message}
+        </p>
+      )}
+      <TextField label="Email" type="email" autoComplete="email" required value={email} onChange={setEmail}
+        error={errors.fields.email} />
+      <TextField label="Password" type="password" autoComplete="current-password" required value={password}
+        onChange={setPassword} error={errors.fields.password} />
+      <button
+        type="submit"
+        disabled={pending}
+        className="rounded-md bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
+      >
+        {pending ? 'Signing in…' : 'Sign in'}
+      </button>
+      <p className="text-sm text-slate-600">
+        New here?{' '}
+        <button type="button" onClick={onCreateAccount} className="font-medium text-indigo-700 underline">
+          Create an account
+        </button>
+      </p>
+    </form>
+  )
+}

@@ -1,0 +1,38 @@
+# Scores are relative to the seniority chosen for the interview. Never edit a released version: add v2.yaml.
+type: TECHNICAL
+criteria:
+  - key: technical_accuracy
+    label: Technical accuracy
+    description: Whether the statements about technologies, behaviour and concepts are correct.
+    anchors:
+      1: Most technical statements are wrong, or no technical content was given.
+      3: The main points are correct, with some minor errors or imprecise terms.
+      5: Statements are correct and precise throughout, including edge cases that matter for the question.
+  - key: depth_of_understanding
+    label: Depth of understanding
+    description: Whether the candidate explains how and why things work, beyond naming them.
+    anchors:
+      1: Only names terms or tools, and cannot explain them when asked.
+      3: Explains the main mechanism, but follow-up questions reach the limit of the explanation quickly.
+      5: Explains underlying mechanisms and their consequences, and handles follow-up questions with substance.
+  - key: problem_solving
+    label: Problem-solving approach
+    description: How the candidate works towards a solution when the answer is not obvious.
+    anchors:
+      1: Guesses or gives up, with no visible approach.
+      3: Reaches a workable approach, but skips steps or misses relevant constraints.
+      5: Clarifies the problem, breaks it down, checks assumptions and adapts when given new information.
+  - key: communication
+    label: Communication of reasoning
+    description: Whether an interviewer can follow the candidate's reasoning.
+    anchors:
+      1: Answers are hard to follow or do not address the question.
+      3: The reasoning can be followed, with some jumps, repetition or missing context.
+      5: Answers are ordered and to the point, and each step of the reasoning is stated.
+  - key: trade_off_awareness
+    label: Trade-off awareness
+    description: Whether the candidate weighs alternatives and their costs.
+    anchors:
+      1: Presents one option as the only one, with no mention of costs or alternatives.
+      3: Mentions alternatives or costs, but without linking them clearly to the situation.
+      5: Compares realistic alternatives, and justifies a choice by the needs of the situation.

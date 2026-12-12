@@ -1,0 +1,18 @@
+# Overrides for every test that starts the application (ADR 0008). Tests have their own schema, so they never see or
+# change development data, and no background worker: tests run it themselves.
+logging:
+  file:
+    name: ""                 # tests log to the console only
+spring:
+  datasource:
+    hikari:
+      schema: callcoach_it
+  flyway:
+    default-schema: callcoach_it
+    create-schemas: true
+callcoach:
+  llm-budget:
+    daily-requests: 1000000  # repeated test runs must not use up the day's budget
+  evaluation:
+    worker:
+      enabled: false

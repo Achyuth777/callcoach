@@ -1,0 +1,46 @@
+# Scores are relative to the seniority chosen for the interview. Never edit a released version: add v2.yaml.
+# The interview is spoken only, so the lack of a diagram is never a weakness.
+type: SYSTEM_DESIGN
+criteria:
+  - key: requirements_clarification
+    label: Requirements clarification
+    description: Whether the candidate establishes what is being built, and for what scale, before designing.
+    anchors:
+      1: Starts designing without any question or stated assumption.
+      3: Covers the main functional needs, but leaves scale or other constraints unclear.
+      5: Establishes functional needs, scale and constraints, and uses them to limit the scope.
+  - key: high_level_design
+    label: High-level design
+    description: Whether the components and the flow between them form a system that meets the requirements.
+    anchors:
+      1: No coherent set of components, or the design does not solve the problem.
+      3: A workable set of components, with some gaps in responsibilities or data flow.
+      5: Clear components and responsibilities, with the main flows traced from end to end.
+  - key: data_modelling
+    label: Data modelling
+    description: The choice of entities, storage and access patterns.
+    anchors:
+      1: Data and its storage are not addressed, or do not fit the problem.
+      3: Sensible main entities and storage, with little attention to how the data is read and written.
+      5: Entities, storage and indexes or partitioning follow from the stated access patterns.
+  - key: scalability_reliability
+    label: Scalability and reliability
+    description: How the design handles growth and failure.
+    anchors:
+      1: Growth and failure are not considered.
+      3: Names common techniques, such as caching or replication, without locating the actual bottleneck or failure.
+      5: Identifies likely bottlenecks and failure cases, and gives fitting measures for each.
+  - key: trade_off_reasoning
+    label: Trade-off reasoning
+    description: Whether design choices are justified against alternatives.
+    anchors:
+      1: Choices are stated with no reason.
+      3: Some choices are justified, mostly in general terms.
+      5: Key choices are compared with alternatives and tied to the requirements, including what is given up.
+  - key: communication
+    label: Communication
+    description: Whether the design can be followed by listening to it.
+    anchors:
+      1: The explanation is hard to follow.
+      3: The explanation can be followed, with some jumps between topics.
+      5: Leads the conversation through the design in a clear order, and says what comes next and why.

@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+@layer base {
+  /* One clearly visible focus ring everywhere (WCAG 2.4.7, 2.4.13). */
+  :focus-visible {
+    outline: 2px solid var(--color-indigo-600);
+    outline-offset: 2px;
+  }
+
+  ::placeholder {
+    color: var(--color-slate-500);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,39 @@
+# Scores are relative to the seniority chosen for the interview. Never edit a released version: add v2.yaml.
+# Judge only what is said. Age, family, health, origin, accent and similar personal matters never affect a score.
+type: HR
+criteria:
+  - key: motivation_fit
+    label: Motivation and fit
+    description: Whether the candidate gives convincing reasons for wanting this role, linked to their experience.
+    anchors:
+      1: Gives no reason for wanting the role.
+      3: Gives plausible reasons that would suit many other roles as well.
+      5: Gives specific reasons that connect the role with their experience and goals.
+  - key: clarity_conciseness
+    label: Clarity and conciseness
+    description: Whether answers are clear and of a suitable length.
+    anchors:
+      1: Answers are unclear, or so short or long that the point is lost.
+      3: The point is clear, with some rambling or missing detail.
+      5: Answers make their point early, support it briefly, and then stop.
+  - key: professionalism
+    label: Professionalism
+    description: Whether the candidate speaks about work, employers and colleagues with respect and good judgement.
+    anchors:
+      1: Is disrespectful, or shares clearly inappropriate information.
+      3: Is appropriate overall, with a few poorly judged remarks or avoided questions.
+      5: Is respectful and tactful throughout, including on difficult topics such as leaving a job.
+  - key: self_awareness
+    label: Self-awareness
+    description: Whether the candidate gives an honest picture of their strengths and weaknesses.
+    anchors:
+      1: Gives no strengths or weaknesses, or denies having any weakness.
+      3: Names strengths and weaknesses, but with little or no example.
+      5: Gives honest strengths and weaknesses with examples, and says how they work on the weaknesses.
+  - key: candidate_questions
+    label: Quality of the candidate's questions
+    description: The questions the candidate asks about the role, team or company.
+    anchors:
+      1: Asks nothing when invited to.
+      3: Asks general questions that could be put to any employer.
+      5: Asks thoughtful questions about the role or team that build on the conversation.

@@ -1,0 +1,11 @@
+# Interviewer persona (FR-11). The file name must be <key>.yaml.
+key: priya
+name: Priya
+style: demanding
+description: Direct and rigorous. Probes your answers with follow-up questions, like a tough real interview.
+# Browser voice names to try, best first. The browser uses the first one it has, else its default voice.
+voiceHints:
+  - Microsoft Ava Online (Natural) - English (United States)
+  - Google UK English Female
+  - Microsoft Zira - English (United States)
+avatarKey: priya

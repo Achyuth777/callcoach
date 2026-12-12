@@ -1,0 +1,38 @@
+# Scores are relative to the seniority chosen for the interview. Never edit a released version: add v2.yaml.
+type: BEHAVIOURAL
+criteria:
+  - key: structure_star
+    label: Structure (STAR)
+    description: Whether stories give the situation, the task, the actions and the result in an order that can be followed.
+    anchors:
+      1: No concrete story, or the story cannot be followed.
+      3: Most parts are present, but one is thin or missing, or the order is confusing.
+      5: Situation, task, actions and result are all clear and in proportion, with most time spent on the actions.
+  - key: specificity_ownership
+    label: Specificity and ownership
+    description: Whether the candidate describes real events and what they personally did.
+    anchors:
+      1: Speaks only in general terms, or the candidate's own part is unknown.
+      3: Gives a real example, but the candidate's own actions are partly unclear or lack detail.
+      5: Gives concrete detail about their own decisions and actions, and is clear about what others did.
+  - key: impact_results
+    label: Impact and results
+    description: Whether the outcome and why it mattered are stated.
+    anchors:
+      1: No outcome is given.
+      3: An outcome is given, but it is vague or its importance is not explained.
+      5: The outcome is specific, with a measure or clear effect, and is linked to the candidate's actions.
+  - key: reflection_learning
+    label: Reflection and learning
+    description: Whether the candidate draws lessons from the experience.
+    anchors:
+      1: No reflection, even when asked.
+      3: States a lesson, but it is generic or not connected to the story.
+      5: Gives an honest, specific lesson and shows how it changed later behaviour.
+  - key: relevance
+    label: Relevance to the question
+    description: Whether the answers address what was asked.
+    anchors:
+      1: Answers mostly do not address the questions.
+      3: Answers address the questions, with detours or parts left unanswered.
+      5: The examples fit the questions well, and each part of a question is answered.

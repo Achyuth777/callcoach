@@ -1,0 +1,1066 @@
+{
+  "openapi" : "3.1.0",
+  "info" : {
+    "title" : "CallCoach API",
+    "version" : "v1"
+  },
+  "servers" : [ {
+    "url" : "/"
+  } ],
+  "paths" : {
+    "/api/v1/admin/usage" : {
+      "get" : {
+        "operationId" : "adminUsage",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminUsageResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-usage-controller" ]
+      }
+    },
+    "/api/v1/auth/csrf" : {
+      "get" : {
+        "operationId" : "csrf",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "token",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/CsrfToken"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CsrfResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/v1/auth/login" : {
+      "post" : {
+        "operationId" : "login",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/v1/auth/me" : {
+      "get" : {
+        "operationId" : "me",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MeResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/v1/auth/register" : {
+      "post" : {
+        "operationId" : "register",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RegisterRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MeResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/v1/interview-options" : {
+      "get" : {
+        "operationId" : "options",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InterviewOptionsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "interview-controller" ]
+      }
+    },
+    "/api/v1/interviews" : {
+      "get" : {
+        "operationId" : "list",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "type",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "TECHNICAL", "HR", "BEHAVIOURAL", "SYSTEM_DESIGN" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 50,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseInterviewSummaryResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "interview-controller" ]
+      },
+      "post" : {
+        "operationId" : "create",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateInterviewRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InterviewResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "interview-controller" ]
+      }
+    },
+    "/api/v1/interviews/{id}" : {
+      "delete" : {
+        "operationId" : "delete",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "interview-controller" ]
+      },
+      "get" : {
+        "operationId" : "get",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InterviewResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "interview-controller" ]
+      }
+    },
+    "/api/v1/interviews/{id}/evaluation" : {
+      "get" : {
+        "operationId" : "evaluation",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EvaluationResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "evaluation-controller" ]
+      }
+    },
+    "/api/v1/interviews/{id}/evaluation/retry" : {
+      "post" : {
+        "operationId" : "retryEvaluation",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "202" : {
+            "description" : "Accepted"
+          }
+        },
+        "tags" : [ "evaluation-controller" ]
+      }
+    },
+    "/api/v1/interviews/{id}/transcript" : {
+      "get" : {
+        "operationId" : "transcript",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TranscriptTurnResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "interview-controller" ]
+      }
+    },
+    "/api/v1/me" : {
+      "delete" : {
+        "operationId" : "deleteAccount",
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "me-controller" ]
+      }
+    },
+    "/api/v1/me/consent" : {
+      "post" : {
+        "operationId" : "consent",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConsentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "me-controller" ]
+      }
+    },
+    "/api/v1/me/usage" : {
+      "get" : {
+        "operationId" : "usage",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UsageResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "interview-controller" ]
+      }
+    },
+    "/api/v1/progress" : {
+      "get" : {
+        "operationId" : "progress",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "type",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "TECHNICAL", "HR", "BEHAVIOURAL", "SYSTEM_DESIGN" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProgressResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "progress-controller" ]
+      }
+    }
+  },
+  "components" : {
+    "schemas" : {
+      "AdminUsageResponse" : {
+        "type" : "object",
+        "properties" : {
+          "dailyRequestBudget" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "days" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DailyTotals"
+            }
+          },
+          "quotaUsedUp" : {
+            "type" : "boolean"
+          },
+          "requestsToday" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "resetsAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "ConsentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "consentVersion" : {
+            "type" : "string",
+            "maxLength" : 40,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "consentVersion" ]
+      },
+      "CreateInterviewRequest" : {
+        "type" : "object",
+        "properties" : {
+          "difficulty" : {
+            "type" : "string",
+            "enum" : [ "STANDARD", "CHALLENGING" ]
+          },
+          "durationMinutes" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "personaKey" : {
+            "type" : "string",
+            "maxLength" : 40,
+            "minLength" : 0
+          },
+          "seniority" : {
+            "type" : "string",
+            "enum" : [ "JUNIOR", "MID", "SENIOR", "STAFF" ]
+          },
+          "targetRole" : {
+            "type" : "string",
+            "maxLength" : 80,
+            "minLength" : 0,
+            "pattern" : "\\P{Cntrl}*"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "TECHNICAL", "HR", "BEHAVIOURAL", "SYSTEM_DESIGN" ]
+          }
+        },
+        "required" : [ "difficulty", "durationMinutes", "personaKey", "seniority", "targetRole", "type" ]
+      },
+      "CsrfResponse" : {
+        "type" : "object",
+        "properties" : {
+          "headerName" : {
+            "type" : "string"
+          },
+          "token" : {
+            "type" : "string"
+          }
+        }
+      },
+      "CsrfToken" : {
+        "type" : "object",
+        "properties" : {
+          "headerName" : {
+            "type" : "string"
+          },
+          "parameterName" : {
+            "type" : "string"
+          },
+          "token" : {
+            "type" : "string"
+          }
+        }
+      },
+      "DailyTotals" : {
+        "type" : "object",
+        "properties" : {
+          "day" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "inputTokens" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "interviews" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "outputTokens" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "requests" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "DeliveryEstimates" : {
+        "type" : "object",
+        "properties" : {
+          "answersMeasured" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "averageStartDelaySeconds" : {
+            "type" : "number"
+          },
+          "fillerWordsPerMinute" : {
+            "type" : "number"
+          },
+          "longPauses" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "wordsPerMinute" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "EvaluationCriterion" : {
+        "type" : "object",
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "evidence" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EvaluationEvidence"
+            }
+          },
+          "feedback" : {
+            "type" : "string"
+          },
+          "key" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "score" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "EvaluationEvidence" : {
+        "type" : "object",
+        "properties" : {
+          "quote" : {
+            "type" : "string"
+          },
+          "turnSeq" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "EvaluationQuestion" : {
+        "type" : "object",
+        "properties" : {
+          "answerSummary" : {
+            "type" : "string"
+          },
+          "missingPoints" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "question" : {
+            "type" : "string"
+          },
+          "strongPoints" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "strongerAnswerOutline" : {
+            "type" : "string"
+          }
+        }
+      },
+      "EvaluationReport" : {
+        "type" : "object",
+        "properties" : {
+          "criteria" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EvaluationCriterion"
+            }
+          },
+          "deliveryEstimates" : {
+            "type" : [ "object", "null" ],
+            "$ref" : "#/components/schemas/DeliveryEstimates"
+          },
+          "improvements" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "overallScore" : {
+            "type" : "number"
+          },
+          "questions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EvaluationQuestion"
+            }
+          },
+          "rubricVersion" : {
+            "type" : "string"
+          },
+          "strengths" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "summary" : {
+            "type" : "string"
+          }
+        }
+      },
+      "EvaluationResponse" : {
+        "type" : "object",
+        "properties" : {
+          "report" : {
+            "type" : [ "object", "null" ],
+            "$ref" : "#/components/schemas/EvaluationReport"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "PENDING", "RUNNING", "COMPLETED", "NOT_ENOUGH_TO_EVALUATE", "FAILED" ]
+          },
+          "waitingUntil" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          }
+        }
+      },
+      "InterviewOptionsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "difficulties" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Option"
+            }
+          },
+          "durationsMinutes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "personas" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PersonaResponse"
+            }
+          },
+          "seniorities" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Option"
+            }
+          },
+          "targetRoleMaxLength" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "types" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Option"
+            }
+          }
+        }
+      },
+      "InterviewResponse" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "difficulty" : {
+            "type" : "string",
+            "enum" : [ "STANDARD", "CHALLENGING" ]
+          },
+          "durationMinutes" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "endedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "persona" : {
+            "$ref" : "#/components/schemas/PersonaResponse"
+          },
+          "seniority" : {
+            "type" : "string",
+            "enum" : [ "JUNIOR", "MID", "SENIOR", "STAFF" ]
+          },
+          "startedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "CREATED", "IN_PROGRESS", "COMPLETED", "ABANDONED", "FAILED" ]
+          },
+          "targetRole" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "TECHNICAL", "HR", "BEHAVIOURAL", "SYSTEM_DESIGN" ]
+          }
+        }
+      },
+      "InterviewSummaryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "durationMinutes" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "overallScore" : {
+            "type" : [ "number", "null" ]
+          },
+          "personaName" : {
+            "type" : "string"
+          },
+          "seniority" : {
+            "type" : "string",
+            "enum" : [ "JUNIOR", "MID", "SENIOR", "STAFF" ]
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "CREATED", "IN_PROGRESS", "COMPLETED", "ABANDONED", "FAILED" ]
+          },
+          "targetRole" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "TECHNICAL", "HR", "BEHAVIOURAL", "SYSTEM_DESIGN" ]
+          }
+        }
+      },
+      "LoginRequest" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "maxLength" : 254,
+            "minLength" : 0,
+            "pattern" : "\\P{Cntrl}*"
+          },
+          "password" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "email", "password" ]
+      },
+      "MeResponse" : {
+        "type" : "object",
+        "properties" : {
+          "admin" : {
+            "type" : "boolean"
+          },
+          "consentRequired" : {
+            "type" : "boolean"
+          },
+          "displayName" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
+      "Option" : {
+        "type" : "object",
+        "properties" : {
+          "label" : {
+            "type" : "string"
+          },
+          "value" : {
+            "type" : "string"
+          }
+        }
+      },
+      "PageResponseInterviewSummaryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/InterviewSummaryResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "PersonaResponse" : {
+        "type" : "object",
+        "properties" : {
+          "avatarKey" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "key" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "style" : {
+            "type" : "string"
+          },
+          "voiceHints" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "ProgressCriterion" : {
+        "type" : "object",
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "key" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ProgressFocusArea" : {
+        "type" : "object",
+        "properties" : {
+          "averageScore" : {
+            "type" : "number"
+          },
+          "criterion" : {
+            "$ref" : "#/components/schemas/ProgressCriterion"
+          },
+          "interviews" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "ProgressInterview" : {
+        "type" : "object",
+        "properties" : {
+          "endedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "interviewId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "overallScore" : {
+            "type" : "number"
+          },
+          "scores" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int32"
+            },
+            "description" : "By criterion key"
+          },
+          "seniority" : {
+            "type" : "string",
+            "enum" : [ "JUNIOR", "MID", "SENIOR", "STAFF" ]
+          },
+          "targetRole" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ProgressResponse" : {
+        "type" : "object",
+        "properties" : {
+          "criteria" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ProgressCriterion"
+            }
+          },
+          "focusAreas" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ProgressFocusArea"
+            }
+          },
+          "interviews" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ProgressInterview"
+            }
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "TECHNICAL", "HR", "BEHAVIOURAL", "SYSTEM_DESIGN" ]
+          }
+        }
+      },
+      "RegisterRequest" : {
+        "type" : "object",
+        "properties" : {
+          "displayName" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0,
+            "pattern" : "\\P{Cntrl}*"
+          },
+          "email" : {
+            "type" : "string",
+            "format" : "email",
+            "maxLength" : 254,
+            "minLength" : 0,
+            "pattern" : "\\P{Cntrl}*"
+          },
+          "password" : {
+            "type" : "string",
+            "maxLength" : 72,
+            "minLength" : 12
+          }
+        },
+        "required" : [ "displayName", "email", "password" ]
+      },
+      "TranscriptTurnResponse" : {
+        "type" : "object",
+        "properties" : {
+          "seq" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "speaker" : {
+            "type" : "string"
+          },
+          "startedOffsetMs" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "text" : {
+            "type" : "string"
+          }
+        }
+      },
+      "UsageResponse" : {
+        "type" : "object",
+        "properties" : {
+          "dailyInterviewLimit" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "day" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "interviewsToday" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "llmQuotaAvailable" : {
+            "type" : "boolean"
+          },
+          "resetsAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      }
+    }
+  }
+}
