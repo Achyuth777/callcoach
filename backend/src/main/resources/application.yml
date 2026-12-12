@@ -100,8 +100,8 @@ callcoach:
       # Free-tier key from Google AI Studio. Set GEMINI_API_KEY in backend/.env (git-ignored); never commit it.
       api-key: ${GEMINI_API_KEY:}
       base-url: https://generativelanguage.googleapis.com/v1beta
-      primary-model: gemini-3.5-flash-lite      # ADR 0002
-      fallback-model: gemini-flash-lite-latest
+      primary-model: ${GEMINI_PRIMARY_MODEL:gemini-3.5-flash-lite}      # ADR 0002
+      fallback-model: ${GEMINI_FALLBACK_MODEL:gemini-flash-lite-latest}
       first-token-timeout: 5s
       stream-timeout: 45s
       retry-backoff: 500ms

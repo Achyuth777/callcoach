@@ -42,14 +42,14 @@ class AuthRateLimitFilter extends OncePerRequestFilter {
     }
 
     @Override
-    protected boolean shouldNotFilter(HttpServletRequest request) {
-        return limiterFor(request) == null;
-    }
-
-    @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        TokenBucketRateLimiter.Decision decision = limiterFor(request).tryAcquire(request.getRemoteAddr());
+        TokenBucketRateLimiter limiter = limiterFor(request);
+        if (limiter == null) {
+            chain.doFilter(request, response);
+            return;
+        }
+        TokenBucketRateLimiter.Decision decision = limiter.tryAcquire(request.getRemoteAddr());
         if (!decision.allowed()) {
             exceptionResolver.resolveException(request, response, null,
                     new RateLimitExceededException(decision.retryAfterSeconds()));
@@ -58,19 +58,22 @@ class AuthRateLimitFilter extends OncePerRequestFilter {
         chain.doFilter(request, response);
     }
 
+    /** The one limit that applies to this request, or null for none. */
     private TokenBucketRateLimiter limiterFor(HttpServletRequest request) {
         String path = request.getRequestURI().substring(request.getContextPath().length());
+        // First, so that leaving the session cookie out does not lead to the more generous session limit.
+        if ("POST".equals(request.getMethod())) {
+            if (path.equals(LOGIN_PATH)) {
+                return loginLimiter;
+            }
+            if (path.equals(REGISTER_PATH)) {
+                return registerLimiter;
+            }
+        }
         boolean reading = "GET".equals(request.getMethod()) || "HEAD".equals(request.getMethod());
         if (request.getSession(false) == null && (!reading || path.equals(CSRF_PATH))) {
             return sessionLimiter; // the CSRF check stores its token in a new session, even when it refuses
         }
-        if (!"POST".equals(request.getMethod())) {
-            return null;
-        }
-        return switch (path) {
-            case LOGIN_PATH -> loginLimiter;
-            case REGISTER_PATH -> registerLimiter;
-            default -> null;
-        };
+        return null;
     }
 }

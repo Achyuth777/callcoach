@@ -41,6 +41,18 @@ export class FakeSpeechSynthesis extends EventTarget {
     return this.voices
   }
 
+  /** The oldest utterance starts playing and stays in the queue until `endCurrent()`. */
+  startNext() {
+    if (!this.queue[0]) throw new Error('nothing is being spoken')
+    this.queue[0].onstart?.()
+  }
+
+  endCurrent() {
+    const u = this.queue.shift()
+    if (!u) throw new Error('nothing is being spoken')
+    u.onend?.()
+  }
+
   finishNext() {
     const u = this.queue.shift()
     if (!u) throw new Error('nothing is being spoken')

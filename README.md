@@ -185,7 +185,7 @@ Logs hold ids, counts and timings. CallCoach does not write answers, names, emai
 
 ## Tests
 
-217 backend tests (57 of them against a real PostgreSQL) and 151 frontend tests.
+225 backend tests (57 of them against a real PostgreSQL) and 159 frontend tests.
 
 | Command | Runs | Needs database |
 |---------|------|----------------|

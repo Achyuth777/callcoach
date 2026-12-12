@@ -91,6 +91,70 @@ describe('InterviewerVoice', () => {
     }
   })
 
+  describe('with long replies and lost browser events', () => {
+    beforeEach(() => vi.useFakeTimers())
+    afterEach(() => vi.useRealTimers())
+
+    it('never reports a turn while its later sentences wait for a slow first one', () => {
+      voice.speakWhole('0', 'First sentence. Second. Third.')
+      // Each sentence plays for 5 s: longer in total than any single sentence's own limit.
+      for (let i = 0; i < 3; i++) {
+        synth.startNext()
+        vi.advanceTimersByTime(5_000)
+        expect(spoken).toEqual([])
+        synth.endCurrent()
+      }
+      expect(spoken).toEqual(['0'])
+    })
+
+    it('gives up on a sentence that started but never ends, and silences it before the mic opens', () => {
+      voice.speakWhole('0', 'Hi.')
+      vi.advanceTimersByTime(4_000)
+      synth.startNext()
+      vi.advanceTimersByTime(5_000)
+      expect(spoken).toEqual([])
+      vi.advanceTimersByTime(1_000)
+      expect(spoken).toEqual(['0'])
+      expect(synth.queue).toEqual([])
+    })
+
+    it('drops a stuck queue, so that nothing can start speaking after the turn was reported', () => {
+      voice.speakWhole('0', 'One. Two.')
+      synth.finishNext()
+      vi.advanceTimersByTime(9_000)
+      expect(spoken).toEqual([])
+      vi.advanceTimersByTime(2_000)
+      expect(spoken).toEqual(['0'])
+      expect(synth.queue).toEqual([])
+    })
+
+    it('a sentence that starts proves that the one before it ended', () => {
+      voice.speakWhole('0', 'One. Two.')
+      synth.startNext()
+      synth.queue.shift() // the browser never reports the end of "One."
+      synth.finishNext()
+      expect(spoken).toEqual(['0'])
+    })
+
+    it('leaves no timer behind that could end a later turn', () => {
+      voice.speakWhole('0', 'One. Two.')
+      synth.startNext()
+      voice.cancel()
+      expect(vi.getTimerCount()).toBe(0)
+    })
+  })
+
+  it('keeps a reference to every utterance until it has settled, or Chrome may drop it while it speaks', () => {
+    const retained = () => [...(voice as unknown as { active?: Set<unknown> }).active ?? []]
+    voice.speakWhole('0', 'One. Two.')
+    const [one, two] = synth.queue
+    expect(retained()).toEqual([one, two])
+    synth.finishNext()
+    expect(retained()).toEqual([two])
+    voice.cancel()
+    expect(retained()).toEqual([])
+  })
+
   it('without speechSynthesis every turn completes as text', () => {
     vi.unstubAllGlobals()
     const silent = new InterviewerVoice(null, { onTurnSpoken: (t) => spoken.push(t), onFailure: () => {} })

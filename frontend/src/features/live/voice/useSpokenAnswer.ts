@@ -51,6 +51,8 @@ export function useSpokenAnswer(
     return () => {
       listener.stop()
       current.current = null
+      setCaption('')
+      setNothingHeard(false)
     }
   }, [active, failure, onAnswer, silenceMs])
 

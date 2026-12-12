@@ -24,8 +24,11 @@ export interface InterviewerVoiceEvents {
   onBusyChange?(busy: boolean): void
 }
 
-/** Safety net when a browser never reports the end of an utterance: generous estimate of its speaking time. */
+/** Safety net when a browser never reports the end of a playing utterance: generous estimate of its speaking time. */
 const utteranceTimeoutMs = (text: string) => 5_000 + text.length * 120
+
+/** Safety net when sentences are queued but the browser starts none of them. */
+const QUEUE_STALL_MS = 10_000
 
 /** Errors caused by our own cancel(), not by the voice. */
 const CANCEL_ERRORS = new Set(['interrupted', 'canceled'])
@@ -45,10 +48,15 @@ export class InterviewerVoice {
   private turnId: string | null = null
   private buffer = new SentenceBuffer()
   private textEnded = false
-  private pending = 0
   private turnStartedSpeaking = false
-  /** Increased on every cancel, so events from cancelled utterances are ignored. */
-  private generation = 0
+  /**
+   * Utterances queued or playing, oldest first. Chrome can garbage-collect an utterance nobody references and then
+   * never fires its `end`, so they are kept here until they settle. Events from utterances no longer in here
+   * (cancelled or given up) are ignored.
+   */
+  private readonly active = new Set<SpeechSynthesisUtterance>()
+  /** One timer for the whole queue: the playing utterance's limit, or the stall limit while none is playing. */
+  private watchdog: ReturnType<typeof setTimeout> | undefined
 
   constructor(synth: SpeechSynthesis | null, events: InterviewerVoiceEvents) {
     this.synth = synth && typeof SpeechSynthesisUtterance !== 'undefined' ? synth : null
@@ -104,12 +112,9 @@ export class InterviewerVoice {
 
   /** Stops speaking without reporting the turn as spoken (pause, end, leaving the page). */
   cancel(): void {
-    this.generation++
     this.setTurn(null)
-    this.buffer = new SentenceBuffer()
     this.textEnded = false
-    this.pending = 0
-    this.synth?.cancel()
+    this.dropSpeech()
   }
 
   private startTurn(turnId: string): void {
@@ -127,7 +132,6 @@ export class InterviewerVoice {
   private say(text: string): void {
     const synth = this.synth
     if (!synth) return
-    const generation = this.generation
     const turnId = this.turnId as string
     const utterance = new SpeechSynthesisUtterance(text)
     if (this.voice) {
@@ -135,41 +139,49 @@ export class InterviewerVoice {
       utterance.lang = this.voice.lang
     }
     let startedAt = 0
-    let settled = false
     const settle = () => {
-      if (settled) return
-      settled = true
-      clearTimeout(timeout)
-      if (generation !== this.generation) return
-      this.pending--
+      if (!this.active.delete(utterance)) return
+      this.watch(this.active.size > 0 ? QUEUE_STALL_MS : null)
       this.finishIfDone()
     }
-    const timeout = setTimeout(settle, utteranceTimeoutMs(text))
     utterance.onstart = () => {
+      if (!this.active.has(utterance)) return
       startedAt = performance.now()
-      if (generation !== this.generation) return
+      // Sentences play in order: earlier ones are over, even if the browser never said so.
+      for (const earlier of this.active) {
+        if (earlier === utterance) break
+        this.active.delete(earlier)
+      }
+      this.watch(utteranceTimeoutMs(text))
       this.events.onSentenceStart?.(turnId, text)
       if (this.turnStartedSpeaking) return
       this.turnStartedSpeaking = true
       this.events.onSpeechStart?.(turnId)
     }
     utterance.onboundary = (event) => {
-      if (event.name !== 'word' || generation !== this.generation || !this.events.onWord) return
+      if (event.name !== 'word' || !this.active.has(utterance) || !this.events.onWord) return
       const word = text.slice(event.charIndex).match(/^\s*(\S+)/)?.[1]
       if (word) this.events.onWord({ turnId, word, elapsedMs: Math.round(performance.now() - (startedAt || performance.now())) })
     }
     utterance.onend = settle
     utterance.onerror = (event) => {
-      if (generation === this.generation && !CANCEL_ERRORS.has(event.error)) {
+      if (this.active.has(utterance) && !CANCEL_ERRORS.has(event.error)) {
         this.fail(event.error === 'not-allowed' ? 'blocked' : 'error')
         return
       }
       settle()
     }
-    this.pending++
+    if (this.active.size === 0) this.watch(QUEUE_STALL_MS)
+    this.active.add(utterance)
     synth.speak(utterance)
     // Chrome can leave the queue paused (e.g. after the tab was hidden); resume() is harmless otherwise.
     synth.resume()
+  }
+
+  /** Restarts the watchdog (null stops it). When it fires, the browser's speech is stuck: the turn goes on as text. */
+  private watch(ms: number | null): void {
+    clearTimeout(this.watchdog)
+    this.watchdog = ms === null ? undefined : setTimeout(() => this.silenceCurrentTurn(), ms)
   }
 
   private fail(failure: VoiceFailure): void {
@@ -180,15 +192,19 @@ export class InterviewerVoice {
 
   /** Drops queued speech but keeps the turn, so it still completes (as text) when its end arrives. */
   private silenceCurrentTurn(): void {
-    this.generation++
-    this.pending = 0
-    this.buffer = new SentenceBuffer()
-    this.synth?.cancel()
+    this.dropSpeech()
     this.finishIfDone()
   }
 
+  private dropSpeech(): void {
+    this.watch(null)
+    this.active.clear() // before cancel(), which fires error events for what was queued
+    this.buffer = new SentenceBuffer()
+    this.synth?.cancel()
+  }
+
   private finishIfDone(): void {
-    if (this.turnId === null || !this.textEnded || this.pending > 0) return
+    if (this.turnId === null || !this.textEnded || this.active.size > 0) return
     const turnId = this.turnId
     this.setTurn(null)
     this.textEnded = false
