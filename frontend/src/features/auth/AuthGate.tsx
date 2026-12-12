@@ -1,67 +1,61 @@
-import { useState, type ReactNode } from 'react'
-import { AppRoutes } from '../../app/AppRoutes'
+import { Navigate, Outlet, useLocation, type Location } from 'react-router'
 import { PageHeading } from '../../components/PageHeading'
-import { PhoneNotice } from '../../components/PhoneNotice'
+import { AuthShell } from './AuthShell'
 import { ConsentPage } from './ConsentPage'
-import { RegisterForm } from './RegisterForm'
-import { SignInForm } from './SignInForm'
 import { useAuth } from './useAuth'
 
-/**
- * Chooses the screen from the session state: sign in / register, then consent (FR-2), then the app.
- */
-export function AuthGate() {
-  const { state, refresh } = useAuth()
-  const [mode, setMode] = useState<'signIn' | 'register'>('signIn')
+const HOME = '/interviews'
+
+/** Router state of the sign-in and register pages: where the visitor was going. Never read from the URL, so a link cannot set it. */
+interface ReturnState {
+  from?: Pick<Location, 'pathname' | 'search' | 'hash'>
+}
+
+/** Routes for signed-in users who accepted the current consent text (FR-2). Visitors sign in first and then return here. */
+export function RequireAuth() {
+  const { state } = useAuth()
+  const { pathname, search, hash } = useLocation()
 
   switch (state.status) {
     case 'loading':
-      return (
-        <CenteredShell>
-          <p role="status" className="text-slate-600">
-            Loading…
-          </p>
-        </CenteredShell>
-      )
+      return <SessionLoading />
     case 'error':
-      return (
-        <CenteredShell>
-          <div role="alert" className="flex flex-col items-center gap-3 text-center">
-            <PageHeading title="CallCoach could not start" className="text-xl" />
-            <p className="text-slate-800">{state.message}</p>
-            <button type="button" onClick={() => void refresh()} className="text-sm font-medium text-indigo-700 underline">
-              Try again
-            </button>
-          </div>
-        </CenteredShell>
-      )
+      return <SessionError message={state.message} />
     case 'signedOut':
-      return (
-        <CenteredShell>
-          {mode === 'signIn' ? (
-            <SignInForm onCreateAccount={() => setMode('register')} />
-          ) : (
-            <RegisterForm onSignIn={() => setMode('signIn')} />
-          )}
-        </CenteredShell>
-      )
+      // After "Sign out" the next person on this computer must not be led to the previous one's page.
+      if (state.left) return <Navigate to="/" replace />
+      return <Navigate to="/login" replace state={{ from: { pathname, search, hash } } satisfies ReturnState} />
     case 'signedIn':
-      return state.user.consentRequired ? (
-        <CenteredShell>
-          <ConsentPage />
-        </CenteredShell>
-      ) : (
-        <AppRoutes user={state.user} />
-      )
+      return state.user.consentRequired ? <AuthShell><ConsentPage /></AuthShell> : <Outlet />
   }
 }
 
-function CenteredShell({ children }: { children: ReactNode }) {
+/** Routes for visitors. Signed-in users go on to the page they asked for, or to their interviews. */
+export function GuestOnly({ worksOffline = false }: { worksOffline?: boolean }) {
+  const { state } = useAuth()
+  const { from } = (useLocation().state ?? {}) as ReturnState
+
+  if (state.status === 'loading') return <SessionLoading />
+  if (state.status === 'signedIn') return <Navigate to={from ?? HOME} replace />
+  if (state.status === 'error' && !worksOffline) return <SessionError message={state.message} />
+  return <Outlet />
+}
+
+function SessionLoading() {
+  return <AuthShell><p role="status" className="text-center text-slate-600">Loading…</p></AuthShell>
+}
+
+function SessionError({ message }: { message: string }) {
+  const { refresh } = useAuth()
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-slate-50 p-6">
-      <PhoneNotice />
-      <p className="text-2xl font-semibold tracking-tight text-slate-900">CallCoach</p>
-      <div className="w-full max-w-md">{children}</div>
-    </main>
+    <AuthShell>
+      <div role="alert" className="flex flex-col items-start gap-3">
+        <PageHeading title="CallCoach could not start" className="font-display text-3xl" />
+        <p className="text-slate-800">{message}</p>
+        <button type="button" onClick={() => void refresh()} className="font-medium text-indigo-700 underline">
+          Try again
+        </button>
+      </div>
+    </AuthShell>
   )
 }

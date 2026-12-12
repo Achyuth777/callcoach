@@ -1,12 +1,12 @@
 import { BrowserRouter } from 'react-router'
+import { AppRoutes } from './app/AppRoutes'
 import { AuthProvider } from './features/auth/AuthContext'
-import { AuthGate } from './features/auth/AuthGate'
 
 function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <AuthGate />
+        <AppRoutes />
       </AuthProvider>
     </BrowserRouter>
   )

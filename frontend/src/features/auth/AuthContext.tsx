@@ -45,7 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       signOut: async () => {
         await logout()
-        setState({ status: 'signedOut' })
+        setState({ status: 'signedOut', left: true })
       },
       giveConsent: async () => {
         await acceptConsent(CONSENT_VERSION)
@@ -53,7 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       removeAccount: async () => {
         await deleteAccount()
-        setState({ status: 'signedOut' })
+        setState({ status: 'signedOut', left: true })
       },
     }),
     [state, refresh],

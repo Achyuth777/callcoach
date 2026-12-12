@@ -3,7 +3,8 @@ import type { Me } from './authApi'
 
 export type AuthState =
   | { status: 'loading' }
-  | { status: 'signedOut' }
+  /** `left`: the user just signed out or deleted the account, rather than arriving without a session. */
+  | { status: 'signedOut'; left?: boolean }
   | { status: 'signedIn'; user: Me }
   | { status: 'error'; message: string }
 

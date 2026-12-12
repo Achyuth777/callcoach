@@ -1,28 +1,36 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, useLocation } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { resetCsrf } from '../../api/client'
+import { AppRoutes } from '../../app/AppRoutes'
 import { csrfRoute, fakeBackend, noContent, problem } from '../../test/fakeBackend'
 import { AuthProvider } from './AuthContext'
-import { AuthGate } from './AuthGate'
 import { CONSENT_VERSION } from './consentText'
 
 const asha = { id: 'u1', email: 'asha@example.com', displayName: 'Asha', consentRequired: false, admin: false }
 
-function renderApp() {
-  // Starts on the account page: these tests are about the session, not the interview pages.
+function CurrentPath() {
+  const { pathname, search } = useLocation()
+  return <output data-testid="path">{pathname + search}</output>
+}
+
+const currentPath = () => screen.getByTestId('path').textContent
+
+/** Starts on the account page by default: these tests are about the session, not the interview pages. */
+function renderApp(path = '/account') {
   render(
-    <MemoryRouter initialEntries={['/account']}>
+    <MemoryRouter initialEntries={[path]}>
       <AuthProvider>
-        <AuthGate />
+        <AppRoutes />
+        <CurrentPath />
       </AuthProvider>
     </MemoryRouter>,
   )
 }
 
 /** A fake backend that remembers whether the browser is signed in. */
-function statefulBackend(options: { consentRequired?: boolean } = {}) {
-  let signedIn = false
+function statefulBackend(options: { consentRequired?: boolean; signedIn?: boolean } = {}) {
+  let signedIn = options.signedIn ?? false
   let consentRequired = options.consentRequired ?? false
   const consentBodies: unknown[] = []
   fakeBackend({
@@ -62,16 +70,79 @@ async function signIn(password = 'correct horse battery') {
   fireEvent.click(within(form).getByRole('button', { name: 'Sign in' }))
 }
 
-describe('AuthGate', () => {
+describe('signing in and protected pages', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     resetCsrf()
   })
 
-  it('shows the sign-in form when there is no session', async () => {
+  it('shows visitors the landing page, with links to sign in and register', async () => {
+    statefulBackend()
+    renderApp('/')
+    expect(await screen.findByRole('heading', { level: 1, name: /real interview/ })).toBeInTheDocument()
+    expect(currentPath()).toBe('/')
+
+    fireEvent.click(screen.getAllByRole('link', { name: 'Sign in' })[0])
+    fireEvent.click(await screen.findByRole('link', { name: 'Create an account' }))
+    expect(await screen.findByRole('form', { name: 'Create account' })).toBeInTheDocument()
+    expect(currentPath()).toBe('/register')
+  })
+
+  it('"Start Mock Interview" leads to the interview setup, with signing in on the way', async () => {
+    statefulBackend()
+    renderApp('/')
+    fireEvent.click((await screen.findAllByRole('link', { name: 'Start Mock Interview' }))[0])
+    expect(currentPath()).toBe('/login')
+    await signIn()
+    expect(await screen.findByRole('heading', { name: 'New interview' })).toBeInTheDocument()
+    expect(currentPath()).toBe('/interviews/new')
+  })
+
+  it('still shows the landing page when the backend cannot be reached', async () => {
+    fakeBackend({ 'GET /api/v1/auth/me': () => problem(503, 'Unavailable', 'Try later.') })
+    renderApp('/')
+    expect(await screen.findByRole('heading', { level: 1, name: /real interview/ })).toBeInTheDocument()
+  })
+
+  it.each(['/', '/login', '/register'])('sends a signed-in user from %s to their interviews', async (path) => {
+    statefulBackend({ signedIn: true })
+    renderApp(path)
+    expect(await screen.findByRole('heading', { name: 'Your interviews' })).toBeInTheDocument()
+    expect(currentPath()).toBe('/interviews')
+  })
+
+  it.each(['/interviews', '/interviews/new', '/interviews/i1/live', '/progress', '/account'])(
+    'asks visitors to sign in before %s', async (path) => {
+      statefulBackend()
+      renderApp(path)
+      expect(await screen.findByRole('form', { name: 'Sign in' })).toBeInTheDocument()
+      expect(currentPath()).toBe('/login')
+    })
+
+  it('returns to the requested page after signing in, query included', async () => {
+    statefulBackend()
+    renderApp('/progress?type=HR')
+    await signIn()
+    expect(await screen.findByRole('navigation', { name: 'Main' })).toBeInTheDocument()
+    expect(currentPath()).toBe('/progress?type=HR')
+  })
+
+  it('remembers the requested page when the visitor switches to registering and back', async () => {
     statefulBackend()
     renderApp()
-    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('link', { name: 'Create an account' }))
+    fireEvent.click(within(await screen.findByRole('form', { name: 'Create account' })).getByRole('link', { name: 'Sign in' }))
+    await signIn()
+    expect(await screen.findByText(/Signed in as/)).toBeInTheDocument()
+    expect(currentPath()).toBe('/account')
+  })
+
+  it('shows an unknown address as not found, without asking to sign in', async () => {
+    statefulBackend()
+    renderApp('/nowhere')
+    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('link', { name: 'Back to home' }))
+    expect(currentPath()).toBe('/')
   })
 
   it('signs in and shows the account page', async () => {
@@ -107,14 +178,18 @@ describe('AuthGate', () => {
     expect(consentBodies).toEqual([{ consentVersion: CONSENT_VERSION }])
   })
 
-  it('signs out back to the sign-in form', async () => {
+  it('signs out to the landing page, and the next person does not land on the last page', async () => {
     statefulBackend()
     renderApp()
     await signIn()
 
     fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
 
-    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: /real interview/ })).toBeInTheDocument()
+    expect(currentPath()).toBe('/')
+    fireEvent.click(screen.getAllByRole('link', { name: 'Sign in' })[0])
+    await signIn()
+    expect(await screen.findByRole('heading', { name: 'Your interviews' })).toBeInTheDocument()
   })
 
   it('shows the server message when registration fails', async () => {
@@ -124,10 +199,9 @@ describe('AuthGate', () => {
       'POST /api/v1/auth/register': () =>
         problem(409, 'Email already registered', 'An account with this email already exists.'),
     })
-    renderApp()
+    renderApp('/register')
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Create an account' }))
-    const form = screen.getByRole('form', { name: 'Create account' })
+    const form = await screen.findByRole('form', { name: 'Create account' })
     type(within(form).getByLabelText('Name'), 'Asha')
     type(within(form).getByLabelText('Email'), 'asha@example.com')
     type(within(form).getByLabelText('Password'), 'correct horse battery')

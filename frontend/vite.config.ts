@@ -24,6 +24,8 @@ const contentSecurityPolicy: Plugin = {
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss(), contentSecurityPolicy],
+  // Never inline fonts or images as data: URLs: the Content Security Policy above only allows our own files.
+  build: { assetsInlineLimit: 0 },
   server: {
     // In development the browser only talks to Vite; Vite forwards API calls to the backend.
     // Same-origin requests mean no CORS configuration and no backend URL baked into the bundle.

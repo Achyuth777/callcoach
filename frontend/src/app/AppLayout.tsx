@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router'
 import { PhoneNotice } from '../components/PhoneNotice'
+import { SkipLink } from '../components/SkipLink'
 import { useAuth } from '../features/auth/useAuth'
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
@@ -23,10 +24,7 @@ export function AppLayout() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <button type="button" onClick={() => main.current?.focus()}
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-20 focus:rounded-md focus:bg-indigo-600 focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white">
-        Skip to content
-      </button>
+      <SkipLink target={main} />
       <PhoneNotice />
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3 px-6 py-3">

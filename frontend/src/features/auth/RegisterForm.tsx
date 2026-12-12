@@ -1,17 +1,19 @@
 import { useState, type FormEvent } from 'react'
+import { Link, useLocation } from 'react-router'
 import { PageHeading } from '../../components/PageHeading'
 import { TextField } from '../../components/TextField'
 import { useFocusFirstError } from '../../components/useFocusFirstError'
 import { NO_ERRORS, toFormErrors } from './formErrors'
 import { useAuth } from './useAuth'
 
-export function RegisterForm({ onSignIn }: { onSignIn: () => void }) {
+export function RegisterForm() {
   const { signUp } = useAuth()
   const [displayName, setDisplayName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [pending, setPending] = useState(false)
   const [errors, setErrors] = useState(NO_ERRORS)
+  const { state: returnState } = useLocation() // where to go after signing in: kept when switching forms
   const form = useFocusFirstError(errors)
 
   async function handleSubmit(event: FormEvent) {
@@ -31,9 +33,12 @@ export function RegisterForm({ onSignIn }: { onSignIn: () => void }) {
       ref={form}
       aria-label="Create account"
       onSubmit={handleSubmit}
-      className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+      className="flex flex-col gap-5"
     >
-      <PageHeading title="Create your account" className="text-xl" />
+      <div>
+        <PageHeading title="Create your account" className="font-display text-4xl" />
+        <p className="mt-2 text-slate-600">Free to use. No card needed.</p>
+      </div>
       {errors.message && (
         <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
           {errors.message}
@@ -49,15 +54,13 @@ export function RegisterForm({ onSignIn }: { onSignIn: () => void }) {
       <button
         type="submit"
         disabled={pending}
-        className="rounded-md bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
+        className="rounded-full bg-indigo-600 px-4 py-3.5 font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
       >
         {pending ? 'Creating account…' : 'Create account'}
       </button>
       <p className="text-sm text-slate-600">
         Already have an account?{' '}
-        <button type="button" onClick={onSignIn} className="font-medium text-indigo-700 underline">
-          Sign in
-        </button>
+        <Link to="/login" state={returnState} className="font-medium text-indigo-700 underline">Sign in</Link>
       </p>
     </form>
   )

@@ -1,5 +1,119 @@
 @import "tailwindcss";
 
+/*
+ * The public pages ("studio"). Tokens taken from the Habitline design file, under its own style names:
+ * Headings/* and Paragraphs/* (type), Dark, Gray and Secondary Color, Drop Shadow 01 and the button shadows.
+ */
+@theme {
+  --font-display: "Stack Sans Headline Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Google Sans Flex Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --text-display: 5.625rem; /* Headings/Display 90/100 */
+  --text-display--line-height: 1.11;
+  --text-h1: 4.25rem;
+  --text-h1--line-height: 1.15;
+  --text-h2: 3.125rem;
+  --text-h2--line-height: 1.3;
+  --text-h3: 2.125rem;
+  --text-h3--line-height: 1.18;
+  --text-h6: 1.5rem;
+  --text-h6--line-height: 1.3;
+  --text-lead: 1.375rem;
+  --text-lead--line-height: 1.3;
+  --text-body: 1.125rem;
+  --text-body--line-height: 1.35;
+
+  --color-ink: #131515; /* Dark color */
+  --color-ink-soft: #343838;
+  --color-charcoal: #494d4d;
+  --color-silver: #b8b8b8; /* Medium Gray */
+  --color-mist: #e8e8e8; /* Soft Gray */
+  --color-paper: #f7f7f7; /* Light Gray */
+  --color-vivid-orange: #ff4c00;
+  --color-vivid-amber: #ff9803;
+  --color-vivid-blue: #0022ff;
+  --color-vivid-purple: #9000ff;
+  --color-vivid-green: #12a70a;
+
+  --radius-card: 1.25rem;
+  --radius-chip: 0.625rem;
+
+  --shadow-float: 0 8px 20px rgb(19 21 21 / 0.05); /* Drop Shadow 01 */
+  --shadow-button: 0 4px 10px rgb(19 21 21 / 0.5), 0 10px 35px rgb(19 21 21 / 0.6);
+  --shadow-button-sm: 0 4px 10px rgb(19 21 21 / 0.5), 0 6px 25px rgb(19 21 21 / 0.5);
+}
+
+.studio {
+  /* Shared components (forms, skip link, focus ring) use Tailwind's slate and indigo: here, the greys and the ink. */
+  --color-indigo-600: var(--color-ink);
+  --color-indigo-700: var(--color-ink-soft);
+  --color-slate-900: var(--color-ink);
+  --color-slate-800: #2a2d2d;
+  --color-slate-700: var(--color-charcoal);
+  --color-slate-600: var(--color-charcoal);
+  --color-slate-200: var(--color-mist);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-weight: 500;
+}
+@layer base {
+  .studio p {
+    text-wrap: pretty;
+  }
+}
+
+/* Keeps what is scrolled to or focused clear of the floating header. */
+html:has(.studio) {
+  scroll-padding-top: 6rem;
+}
+
+/* The ember light behind the hero. It ends in a curve, so the page's own background rises at the sides. */
+.hero-light {
+  background:
+    radial-gradient(60% 70% at 92% 10%, #0d0504 0%, transparent 100%),
+    radial-gradient(70% 90% at 22% 30%, #a84408 0%, #7a2a06 45%, transparent 100%),
+    #240c05;
+}
+.hero-light.hero-curve {
+  mask-image: linear-gradient(#000 80%, transparent);
+}
+@media (min-width: 40rem) {
+  .hero-light.hero-curve {
+    mask-image: radial-gradient(82% 100% at 50% 0, #000 68%, transparent 100%);
+  }
+}
+
+.not-found-number {
+  background: linear-gradient(90deg, var(--color-ink) 55%, var(--color-silver) 80%, var(--color-mist)) text;
+  color: transparent;
+}
+
+/* Focus on dark surfaces: the ring must not be dark as well. */
+.on-dark :focus-visible,
+.on-dark:focus-visible {
+  outline-color: #fff;
+}
+
+/* Live captions: the last words appear one by one, once, in under five seconds. */
+.caption-word {
+  animation: caption 200ms var(--word-delay) ease-out backwards;
+}
+@keyframes caption {
+  from { opacity: 0; }
+}
+
+.wave-bar {
+  animation: wave 600ms var(--wave-delay) ease-in-out 6 alternate;
+}
+@keyframes wave {
+  to { transform: scaleY(0.3); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.studio) { scroll-behavior: smooth; }
+}
+
 @layer base {
   /* One clearly visible focus ring everywhere (WCAG 2.4.7, 2.4.13). */
   :focus-visible {

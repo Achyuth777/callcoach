@@ -24,8 +24,8 @@ export function ConsentPage() {
   }
 
   return (
-    <section className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-      <PageHeading title="Before your first interview" className="text-xl" />
+    <section className="flex flex-col gap-5">
+      <PageHeading title="Before your first interview" className="font-display text-3xl" />
       <p className="text-sm text-slate-700">CallCoach is free to use. Here is what happens to what you say:</p>
       <ul className="list-disc space-y-2 pl-5 text-sm text-slate-700">
         {CONSENT_POINTS.map((point) => (
