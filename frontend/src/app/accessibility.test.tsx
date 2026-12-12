@@ -73,7 +73,7 @@ describe('accessibility of the app shell', () => {
     expect(document.querySelectorAll('canvas')).toHaveLength(0)
     for (const image of document.querySelectorAll('img')) {
       expect(image.getAttribute('src')).toMatch(/^\/(?!\/)/)
-      expect(image.alt).not.toBe('')
+      if (!image.closest('[aria-hidden=true], [role=img]')) expect(image.alt).not.toBe('')
     }
   })
 

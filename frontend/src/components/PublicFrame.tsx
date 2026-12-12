@@ -33,7 +33,7 @@ export function PublicHeader({ sections = false }: { sections?: boolean }) {
 }
 
 export function PublicFooter({ sections = false }: { sections?: boolean }) {
-  const link = 'inline-block py-1 text-body text-charcoal transition-colors hover:text-ink'
+  const link = 'inline-block py-1 text-body whitespace-nowrap text-charcoal transition-colors hover:text-ink'
   return (
     <footer className={`${WIDTH} pb-10`}>
       <div className="flex flex-col justify-between gap-10 md:flex-row">
@@ -42,7 +42,7 @@ export function PublicFooter({ sections = false }: { sections?: boolean }) {
           <p className="mt-6 font-display text-h6 font-semibold">Say it here first</p>
           <p className="mt-2 max-w-md text-body text-charcoal">AI scores are for practice. They don’t predict a hiring decision.</p>
         </div>
-        <div className="flex gap-16 sm:gap-24">
+        <div className="flex gap-10 sm:gap-24">
           {sections && (
             <nav aria-label="On this page">
               <p className="text-sm">On this page</p>

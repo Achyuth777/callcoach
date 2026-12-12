@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { photo } from './photos'
 
 /** The small outlined label above a section's heading. */
 export function Label({ children }: { children: ReactNode }) {
@@ -29,13 +30,15 @@ export function GlowIcon({ icon, glow }: { icon: keyof typeof ICONS; glow: keyof
   )
 }
 
-const MONOGRAMS = { Alex: 'bg-vivid-amber', Priya: 'bg-white' }
+const PEOPLE = { Alex: { photo: 'alex', color: 'bg-vivid-amber' }, Priya: { photo: 'priya', color: 'bg-white' } } as const
 
-/** Stands for an interviewer: an initial, never a face. */
-export function Monogram({ name }: { name: keyof typeof MONOGRAMS }) {
+/** Stands for an interviewer: the portrait, or an initial while there is no photo. `active` adds a warm glow. */
+export function Monogram({ name, active = false }: { name: keyof typeof PEOPLE; active?: boolean }) {
+  const src = photo(PEOPLE[name].photo)
+  const ring = active ? 'ring-3 ring-vivid-amber shadow-[0_0_28px_rgb(255_152_3/0.6)]' : 'ring-2 ring-white/25'
   return (
-    <span aria-hidden="true" className={`grid size-12.5 shrink-0 place-items-center rounded-full font-display text-h6 font-semibold text-ink ${MONOGRAMS[name]}`}>
-      {name[0]}
+    <span aria-hidden="true" className={`grid size-12.5 shrink-0 place-items-center overflow-hidden rounded-full font-display text-h6 font-semibold text-ink ${PEOPLE[name].color} ${ring}`}>
+      {src ? <img src={src} alt="" className="size-full object-cover" /> : name[0]}
     </span>
   )
 }

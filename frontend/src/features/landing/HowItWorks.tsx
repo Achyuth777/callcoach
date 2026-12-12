@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { GlowIcon, Label } from './parts'
+import { Reveal } from './Reveal'
 import setupForm from './setup-form.webp'
 import { BUTTON, H2, SECTION, START } from './styles'
 
@@ -31,7 +32,7 @@ export function HowItWorks() {
       </div>
       <ol className="mt-7.5 grid gap-7.5 md:grid-cols-3">
         {STEPS.map(({ icon, glow, title, text }, i) => (
-          <li key={title} className="flex min-h-66 flex-col justify-between gap-10 rounded-card bg-white p-7.5 shadow-float">
+          <Reveal as="li" key={title} index={i} className="flex min-h-66 flex-col justify-between gap-10 rounded-card bg-white p-7.5 shadow-float">
             <div className="flex items-start justify-between">
               <GlowIcon icon={icon} glow={glow} />
               <span aria-hidden="true" className="font-display text-h3 font-semibold text-silver">{i + 1}</span>
@@ -40,7 +41,7 @@ export function HowItWorks() {
               <h3 className="font-display text-h6 font-semibold">{title}</h3>
               <p className="mt-2.5 text-body text-charcoal">{text}</p>
             </div>
-          </li>
+          </Reveal>
         ))}
       </ol>
     </section>

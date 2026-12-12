@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { Waveform } from '../../components/Waveform'
 import { CardText, Label, Monogram } from './parts'
+import { Reveal } from './Reveal'
 import { BUTTON_LIGHT, H2, SECTION, START } from './styles'
 
 export function Features() {
@@ -26,7 +27,7 @@ export function Features() {
 
 function FollowUpCard() {
   return (
-    <article className="flex flex-col justify-between gap-10 rounded-card bg-mist p-6 sm:p-10">
+    <Reveal as="article" className="flex flex-col justify-between gap-10 rounded-card bg-mist p-6 sm:p-10">
       <CardText title="Follow-ups from your own words">A vague answer gets a sharper question, just as it would in the room.</CardText>
       <div className="rounded-card bg-white p-5 text-body shadow-float sm:p-7">
         <p className="text-sm text-charcoal">You</p>
@@ -41,7 +42,7 @@ function FollowUpCard() {
           <p className="mt-2 text-lead">How much faster? And how did you measure it?</p>
         </div>
       </div>
-    </article>
+    </Reveal>
   )
 }
 
@@ -55,7 +56,7 @@ const PACE = [
 
 function PaceCard() {
   return (
-    <article className="flex flex-col justify-between gap-10 rounded-card bg-[radial-gradient(110%_80%_at_0%_100%,#1d5c14_0%,#0c2e08_45%,#061a04_100%)] p-6 sm:p-10">
+    <Reveal as="article" index={1} className="flex flex-col justify-between gap-10 rounded-card bg-[radial-gradient(110%_80%_at_0%_100%,#1d5c14_0%,#0c2e08_45%,#061a04_100%)] p-6 sm:p-10">
       <CardText dark title="Paced like the real thing">The interviewer covers the planned topics and wraps up when your time is nearly over.</CardText>
       <div className="rounded-card border border-white/20 bg-ink/40 text-white">
         <div className="flex items-center justify-between gap-4 border-b border-white/20 px-5 py-4">
@@ -73,13 +74,13 @@ function PaceCard() {
           ))}
         </ol>
       </div>
-    </article>
+    </Reveal>
   )
 }
 
 function PersonaCard() {
   return (
-    <article className="on-dark grid gap-10 rounded-card bg-[radial-gradient(60%_120%_at_45%_0%,#143a45_0%,#0c1719_55%,#0a0b0b_100%)] p-6 sm:p-10 md:col-span-2 lg:grid-cols-[4fr_7fr]">
+    <Reveal as="article" className="on-dark grid gap-10 rounded-card bg-[radial-gradient(60%_120%_at_45%_0%,#143a45_0%,#0c1719_55%,#0a0b0b_100%)] p-6 sm:p-10 md:col-span-2 lg:grid-cols-[4fr_7fr]">
       <div className="flex flex-col items-start justify-between gap-8">
         <CardText dark title="Choose who sits across the table">Warm up with Alex. Go to Priya when you want to be tested.</CardText>
         <Link to={START} className={BUTTON_LIGHT}>Pick your interviewer</Link>
@@ -90,7 +91,7 @@ function PersonaCard() {
         <Persona name="Priya" style="Demanding and probing" line="That’s the what. I asked about the why."
           text="Direct and rigorous, like a tough real interview." />
       </ul>
-    </article>
+    </Reveal>
   )
 }
 

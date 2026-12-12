@@ -1,7 +1,9 @@
+import { motion, useReducedMotion } from 'motion/react'
 import { TREND } from './content'
 import { CardText, Label } from './parts'
 import reportScores from './report-scores.webp'
 import { H2, SECTION } from './styles'
+import { EASE } from './timing'
 
 export function Scoring() {
   return (
@@ -57,8 +59,13 @@ function DeliveryCard() {
   )
 }
 
+/** Drawing size of the chart, close to its size on screen: a non-scaling stroke would draw in with gaps. */
+const WIDTH = 480
+const HEIGHT = 128
+
 /** An example of the progress page. The scale is fixed at 1 to 5, as it is there. */
 function ProgressCard() {
+  const still = useReducedMotion()
   const last = TREND.length - 1
   const x = (i: number) => 3 + (i / last) * 94
   const y = (score: number) => ((5 - score) / 4) * 100
@@ -68,10 +75,10 @@ function ProgressCard() {
       <figure aria-label={`Example: six behavioural interviews, from ${TREND[0]} to ${TREND[last]} out of 5`}
         className="rounded-card border border-white/20 bg-white/5 p-6 text-white">
         <div aria-hidden="true" className="relative mt-4 h-32">
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
-            {[1, 3, 5].map((tick) => <line key={tick} x1="0" x2="100" y1={y(tick)} y2={y(tick)} vectorEffect="non-scaling-stroke" className="stroke-white/15" />)}
-            <polyline points={TREND.map((score, i) => `${x(i)},${y(score)}`).join(' ')} fill="none" strokeWidth="2" strokeLinejoin="round"
-              vectorEffect="non-scaling-stroke" className="stroke-vivid-amber" />
+          <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
+            {[1, 3, 5].map((tick) => <line key={tick} x1="0" x2={WIDTH} y1={(y(tick) / 100) * HEIGHT} y2={(y(tick) / 100) * HEIGHT} vectorEffect="non-scaling-stroke" className="stroke-white/15" />)}
+            <motion.polyline initial={still ? false : { pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 1.2, ease: EASE }} points={TREND.map((score, i) => `${(x(i) / 100) * WIDTH},${(y(score) / 100) * HEIGHT}`).join(' ')} fill="none" strokeWidth="2" strokeLinejoin="round" className="stroke-vivid-amber" />
           </svg>
           {TREND.map((score, i) => (
             <span key={i} style={{ left: `${x(i)}%`, top: `${y(score)}%` }} className="absolute size-2.5 -translate-1/2 rounded-full bg-vivid-amber ring-3 ring-ink">
