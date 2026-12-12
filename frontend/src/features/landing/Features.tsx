@@ -1,8 +1,8 @@
-import { Link } from 'react-router'
 import { Waveform } from '../../components/Waveform'
 import { CardText, Label, Monogram } from './parts'
 import { Reveal } from './Reveal'
-import { BUTTON_LIGHT, H2, SECTION, START } from './styles'
+import { BUTTON_LIGHT, H2, SECTION } from './styles'
+import { StartLink } from './StartLink'
 
 export function Features() {
   return (
@@ -83,7 +83,7 @@ function PersonaCard() {
     <Reveal as="article" className="on-dark grid gap-10 rounded-card bg-[radial-gradient(60%_120%_at_45%_0%,#143a45_0%,#0c1719_55%,#0a0b0b_100%)] p-6 sm:p-10 md:col-span-2 lg:grid-cols-[4fr_7fr]">
       <div className="flex flex-col items-start justify-between gap-8">
         <CardText dark title="Choose who sits across the table">Warm up with Alex. Go to Priya when you want to be tested.</CardText>
-        <Link to={START} className={BUTTON_LIGHT}>Pick your interviewer</Link>
+        <StartLink className={BUTTON_LIGHT}>Pick your interviewer</StartLink>
       </div>
       <ul className="grid gap-5 sm:grid-cols-2">
         <Persona name="Alex" style="Friendly and encouraging" line="Take a moment. What made you choose that?"

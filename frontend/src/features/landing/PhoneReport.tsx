@@ -1,5 +1,6 @@
 import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react'
 import { useRef } from 'react'
+import { LANDING_ONLY } from '../../landingOnly'
 import card1 from './card-1.webp'
 import card2 from './card-2.webp'
 import card3 from './card-3.webp'
@@ -33,7 +34,7 @@ export function PhoneReport() {
         <Label>After the interview</Label>
         <h2 id="phone-title" className={`${H2} mt-4 max-w-3xl`}>Practise at your desk, read your report anywhere</h2>
         <p className="mt-5 max-w-xl text-body text-charcoal">
-          Interviews need a computer. The report opens in your phone’s browser too, so you can go over it on the way to the real one.
+          Interviews need a computer. {LANDING_ONLY ? 'Once CallCoach is online, the report will open' : 'The report opens'} in your phone’s browser too, so you can go over it on the way to the real one.
         </p>
         <div ref={stage} className="relative mt-14 flex w-full justify-center">
           <div aria-hidden="true" className="card-rows absolute inset-y-0 left-1/2 flex w-screen max-w-[90rem] -translate-x-1/2 flex-col justify-center gap-5">

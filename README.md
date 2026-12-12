@@ -141,6 +141,9 @@ npm run dev
 Then open http://localhost:5173 in Chrome or Edge (the other browsers cannot recognise speech, so answers are typed there),
 create an account, and allow the microphone when the interview asks for it.
 
+[frontend/vercel.json](frontend/vercel.json) deploys only the landing page to Vercel (set the root directory to `frontend`). It
+builds with `VITE_LANDING_ONLY=true`: no sign-in, and the start buttons lead to this page.
+
 To work on the pages without a key or quota, set `LLM_PROVIDER=fake` in `backend/.env`: the interviewer then says placeholder
 sentences.
 
@@ -185,7 +188,7 @@ Logs hold ids, counts and timings. CallCoach does not write answers, names, emai
 
 ## Tests
 
-225 backend tests (57 of them against a real PostgreSQL) and 186 frontend tests.
+225 backend tests (57 of them against a real PostgreSQL) and 188 frontend tests.
 
 | Command | Runs | Needs database |
 |---------|------|----------------|

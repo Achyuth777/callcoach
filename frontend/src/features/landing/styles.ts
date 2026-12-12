@@ -7,6 +7,3 @@ const PILL = 'inline-flex items-center justify-center rounded-full transition-co
 export const BUTTON = `${PILL} bg-ink px-8.5 py-4 text-body font-semibold text-white shadow-button hover:bg-ink-soft`
 export const BUTTON_SM = `${PILL} bg-ink px-5 py-3 text-sm font-semibold whitespace-nowrap text-white hover:bg-ink-soft`
 export const BUTTON_LIGHT = `${PILL} bg-white px-8.5 py-4 text-body text-ink hover:bg-mist`
-
-/** The interview setup. Visitors are asked to sign in first, and then land there. */
-export const START = '/interviews/new'

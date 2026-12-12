@@ -1,8 +1,8 @@
-import { Link } from 'react-router'
 import { GlowIcon, Label } from './parts'
 import { Reveal } from './Reveal'
 import setupForm from './setup-form.webp'
-import { BUTTON, H2, SECTION, START } from './styles'
+import { BUTTON, H2, SECTION } from './styles'
+import { StartLink } from './StartLink'
 
 const STEPS = [
   { icon: 'sliders', glow: 'blue', title: 'Pick your interview', text: 'Choose the track, your role and level, the length, and Alex or Priya.' },
@@ -21,7 +21,7 @@ export function HowItWorks() {
           </div>
           <div>
             <p className="max-w-[25rem] text-body text-charcoal">Fill in one short form, check your microphone and start. Interviews last between 10 and 45 minutes.</p>
-            <Link to={START} className={`${BUTTON} mt-8`}>Start Mock Interview</Link>
+            <StartLink className={`${BUTTON} mt-8`} />
           </div>
         </div>
         <div className="h-96 overflow-hidden rounded-card bg-[linear-gradient(160deg,#8fb7cf_0%,#e9c3ae_55%,#f08a5b_100%)] pt-10 pl-6 sm:h-135 sm:pt-16 sm:pl-20">

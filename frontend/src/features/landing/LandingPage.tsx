@@ -1,10 +1,10 @@
 import { motion, MotionConfig } from 'motion/react'
 import { useRef } from 'react'
-import { Link } from 'react-router'
 import { PageHeading } from '../../components/PageHeading'
 import { PhoneNotice } from '../../components/PhoneNotice'
 import { PublicFooter, PublicHeader } from '../../components/PublicFrame'
 import { SkipLink } from '../../components/SkipLink'
+import { LANDING_ONLY } from '../../landingOnly'
 import { Anywhere } from './Anywhere'
 import clouds from './clouds.webp'
 import { Faq } from './Faq'
@@ -15,8 +15,9 @@ import { photo } from './photos'
 import { Reveal } from './Reveal'
 import { RoomPreview } from './RoomPreview'
 import { Scoring } from './Scoring'
+import { StartLink } from './StartLink'
 import { Statement } from './Statement'
-import { BUTTON, BUTTON_LIGHT, H2, SECTION, START, WIDTH } from './styles'
+import { BUTTON, BUTTON_LIGHT, H2, SECTION, WIDTH } from './styles'
 import { EASE, STAGGER } from './timing'
 import { Tracks } from './TrackTabs'
 
@@ -63,7 +64,9 @@ function Hero() {
           <div className={`hero-light absolute inset-0 ${background ? 'opacity-55' : ''}`} />
         </div>
         <div className={`${WIDTH} pt-32`}>
-          <motion.p variants={HERO_PART} className="mx-auto w-fit rounded-full border border-white/20 bg-white/10 px-5 py-2 text-xs sm:text-sm">Desktop Chrome or Edge · Free · No audio stored</motion.p>
+          <motion.p variants={HERO_PART} className="mx-auto w-fit rounded-full border border-white/20 bg-white/10 px-5 py-2 text-xs sm:text-sm">
+            {LANDING_ONLY ? 'Preview: interviews aren’t online yet' : 'Desktop Chrome or Edge · Free · No audio stored'}
+          </motion.p>
           <motion.div variants={HERO_PART}>
             <PageHeading title="The closest thing to a real interview, without the stakes." tabTitle="Practise job interviews out loud"
               className="mx-auto mt-5 max-w-[56rem] font-display text-[2.5rem] leading-[1.1] font-medium! text-balance text-white! sm:text-h1 sm:leading-[1.1] xl:text-[5rem]" />
@@ -72,7 +75,7 @@ function Hero() {
             Talk to an AI interviewer that listens, follows up, and shows you which of your words earned the score.
           </motion.p>
           <motion.div variants={HERO_PART} className="mt-8 flex flex-wrap justify-center gap-4 sm:gap-5">
-            <Link to={START} className={BUTTON_LIGHT}>Start Mock Interview</Link>
+            <StartLink className={BUTTON_LIGHT} />
             <a href="#how-it-works" className="inline-flex items-center rounded-full border border-white/40 bg-white/5 px-8.5 py-4 text-body transition-colors hover:bg-white/15">See how it works</a>
           </motion.div>
         </div>
@@ -115,7 +118,7 @@ function Closing() {
       <div className={`${SECTION} text-center lg:pb-40`}>
       <h2 id="closing-title" className="mx-auto max-w-3xl font-display text-[2.5rem] leading-tight font-semibold text-balance sm:text-h1">Give your worst answer here first</h2>
       <p className="mx-auto mt-5 max-w-md text-lead text-charcoal">Then try it again, with your own words in front of you.</p>
-      <Link to={START} className={`${BUTTON} mt-9`}>Start Mock Interview</Link>
+      <StartLink className={`${BUTTON} mt-9`} />
       </div>
     </section>
   )

@@ -1,5 +1,7 @@
 import { Link } from 'react-router'
-import { BUTTON_SM, START, WIDTH } from '../features/landing/styles'
+import { StartLink } from '../features/landing/StartLink'
+import { BUTTON_SM, WIDTH } from '../features/landing/styles'
+import { LANDING_ONLY } from '../landingOnly'
 import { Wordmark } from './Wordmark'
 
 const SECTIONS = [
@@ -23,9 +25,9 @@ export function PublicHeader({ sections = false }: { sections?: boolean }) {
             ))}
           </nav>
         )}
-        <nav aria-label="Account" className={`${PANEL} gap-1 px-2.5`}>
-          <Link to="/login" className="px-3 py-3 text-[0.9375rem] leading-none whitespace-nowrap text-charcoal transition-colors hover:text-ink sm:px-4">Sign in</Link>
-          <Link to={START} className={`${BUTTON_SM} max-sm:hidden`}>Start Mock Interview</Link>
+        <nav aria-label="Account" className={`${PANEL} gap-1 px-2.5 ${LANDING_ONLY ? 'max-sm:hidden' : ''}`}>
+          {!LANDING_ONLY && <Link to="/login" className="px-3 py-3 text-[0.9375rem] leading-none whitespace-nowrap text-charcoal transition-colors hover:text-ink sm:px-4">Sign in</Link>}
+          <StartLink className={`${BUTTON_SM} max-sm:hidden`} />
         </nav>
       </div>
     </header>
@@ -54,8 +56,8 @@ export function PublicFooter({ sections = false }: { sections?: boolean }) {
           <nav aria-label="CallCoach">
             <p className="text-sm">CallCoach</p>
             <ul className="mt-4 space-y-2">
-              <li><Link to="/login" className={link}>Sign in</Link></li>
-              <li><Link to="/register" className={link}>Create account</Link></li>
+              {!LANDING_ONLY && <li><Link to="/login" className={link}>Sign in</Link></li>}
+              {!LANDING_ONLY && <li><Link to="/register" className={link}>Create account</Link></li>}
               <li><a href="https://github.com/Achyuth777/callcoach" className={link}>Source code</a></li>
             </ul>
           </nav>
