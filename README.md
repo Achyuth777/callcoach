@@ -3,6 +3,8 @@
 **Practise job interviews out loud, with an AI interviewer that listens, asks follow-up questions and then shows you, in your
 own words, what to improve.**
 
+**Live landing page:** [call-coach-v1.vercel.app](https://call-coach-v1.vercel.app/). The full app (voice interviewer, reports) runs locally; see [Getting started](#getting-started-windows).
+
 ![Java 17](https://img.shields.io/badge/Java-17-437291)
 ![Spring Boot 4](https://img.shields.io/badge/Spring_Boot-4-6DB33F)
 ![React 19](https://img.shields.io/badge/React-19-149ECA)
