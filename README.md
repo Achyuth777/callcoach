@@ -16,7 +16,8 @@ own words, what to improve.**
 
 Reading interview questions is easy. Answering them aloud, to a face, with a clock running, is the part people don't get to
 practise. CallCoach gives you that practice, and costs nothing to run: it uses the free tier of the Gemini API and the speech
-features built into the browser.
+features built into the browser. The live conversation uses Gemini Flash (`gemini-3.5-flash-lite`) to keep turn latency
+low enough for responsive lip sync.
 
 ## What it does
 
