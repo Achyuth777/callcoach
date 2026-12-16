@@ -3,6 +3,8 @@
 **Practise job interviews out loud, with an AI interviewer that listens, asks follow-up questions and then shows you, in your
 own words, what to improve.**
 
+**Live landing page:** [call-coach-v1.vercel.app](https://call-coach-v1.vercel.app/). The full app (voice interviewer, reports) runs locally; see [Getting started](#getting-started-windows).
+
 ![Java 17](https://img.shields.io/badge/Java-17-437291)
 ![Spring Boot 4](https://img.shields.io/badge/Spring_Boot-4-6DB33F)
 ![React 19](https://img.shields.io/badge/React-19-149ECA)
@@ -14,7 +16,8 @@ own words, what to improve.**
 
 Reading interview questions is easy. Answering them aloud, to a face, with a clock running, is the part people don't get to
 practise. CallCoach gives you that practice, and costs nothing to run: it uses the free tier of the Gemini API and the speech
-features built into the browser.
+features built into the browser. The live conversation uses Gemini Flash (`gemini-3.5-flash-lite`) to keep turn latency
+low enough for responsive lip sync.
 
 ## What it does
 
