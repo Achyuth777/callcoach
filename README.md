@@ -1,90 +1,123 @@
 # CallCoach
 
-**Practise job interviews out loud, with an AI interviewer that listens, asks follow-up questions and then shows you, in your
-own words, what to improve.**
+**Practise job interviews out loud with a 3D AI interviewer that asks follow-up questions, then shows you, in your own words,
+what to improve.**
 
-**Live landing page:** [call-coach-v1.vercel.app](https://call-coach-v1.vercel.app/). The full app (voice interviewer, reports) runs locally; see [Getting started](#getting-started-windows).
+**Live landing page:** [call-coach-v1.vercel.app](https://call-coach-v1.vercel.app/). To run the full app, see
+[Getting started](#getting-started-windows) or [Running modes](#running-modes).
 
-![Java 17](https://img.shields.io/badge/Java-17-437291)
-![Spring Boot 4](https://img.shields.io/badge/Spring_Boot-4-6DB33F)
-![React 19](https://img.shields.io/badge/React-19-149ECA)
-![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6)
-![PostgreSQL 18](https://img.shields.io/badge/PostgreSQL-18-4169E1)
-![License: MIT](https://img.shields.io/badge/License-MIT-lightgrey)
+![The CallCoach interviewer: a 3D character facing the camera against a dark studio backdrop](docs/images/interview-room.png)
 
-![The interview room: the animated interviewer Priya asks a follow-up question about the candidate's last answer](docs/images/interview-room.png)
+## Contents
 
-Reading interview questions is easy. Answering them aloud, to a face, with a clock running, is the part people don't get to
-practise. CallCoach gives you that practice, and costs nothing to run: it uses the free tier of the Gemini API and the speech
-features built into the browser. The live conversation uses Gemini Flash (`gemini-3.5-flash-lite`) to keep turn latency
-low enough for responsive lip sync.
+- [Highlights](#highlights)
+- [Architecture](#architecture)
+- [Tech stack](#tech-stack)
+- [Running modes](#running-modes)
+- [Getting started (Windows)](#getting-started-windows)
+- [Environment variables](#environment-variables)
+- [API and protocols](#api-and-protocols)
+- [Testing and quality](#testing-and-quality)
+- [Security and privacy](#security-and-privacy)
+- [Troubleshooting](#troubleshooting)
+- [AI quota and logs](#ai-quota-and-logs)
+- [Documentation](#documentation)
+- [Status and limits](#status-and-limits)
+- [License](#license)
 
-## What it does
+## Highlights
 
-- **Four interview types:** technical, HR, behavioural and system design, for your target role, level and length (10 to 45 minutes).
+- **Four interview types:** technical, HR, behavioural and system design, for your target role, level and length
+  (10 to 45 minutes).
 - **A real conversation.** The interviewer works from a question plan but reacts to what you say: it follows up, moves on and
-  wraps up in time. You can choose a friendly or a demanding interviewer.
+  wraps up in time. Choose a friendly or a demanding interviewer.
+- **A 3D interviewer** (VRM) with lip sync, blinking, nods and posture that follow the conversation, and a reduced-motion setting.
 - **Voice or typing.** Speak in Chrome or Edge with live captions, or type in any desktop browser.
-- **An animated 3D interviewer** with lip sync, blinking, eye contact, nods and gestures.
 - **A report with evidence.** Every score has feedback and quotes from your own answers, linked to the transcript.
 - **Progress over time:** score trends per interview type, and what to work on next.
+- **Zero cost:** the free tier of the Gemini API and the speech features built into the browser.
 
 | Set up | Report |
 |--------|--------|
 | ![Setup page with interview type, role, level, length and interviewer](docs/images/setup.png) | ![Report with scores per criterion, each backed by quotes from the answers](docs/images/scores.png) |
 
-<sub>Screenshots from the running app with Gemini. The sample answers were written for the demo and typed.</sub>
+<sub>The setup and report screenshots are from the running app with Gemini; the sample answers were written for the demo and
+typed. The interviewer picture was captured with sample data.</sub>
 
-## How it works
+## Architecture
 
 ```mermaid
 flowchart LR
-    subgraph Browser["Browser · React + TypeScript"]
-        Mic([Microphone]) --> STT[Speech recognition]
-        TTS[Speech synthesis] --> Avatar[3D interviewer<br/>lip sync + behaviour]
+    subgraph Browser["Browser · React 19"]
+        STT[Speech recognition]
+        TTS[Speech synthesis]
+        Avatar[VRM 3D interviewer]
+        TTS -- "word timings" --> Avatar
     end
-    subgraph Backend["Backend · Spring Boot"]
+    subgraph Backend["Spring Boot 4"]
+        Rest[REST API]
         Live[Live session<br/>actor + state machine]
         Worker[Evaluation worker]
     end
+    Browser <-- "REST /api/v1" --> Rest
     STT -- "answer text (WebSocket)" --> Live
     Live -- "streamed reply" --> TTS
-    Live <--> Gemini[(Gemini API)]
+    Rest <--> DB[(PostgreSQL)]
+    Live <--> DB
+    Worker <--> DB
+    Live <--> Gemini[(Gemini Flash)]
     Worker <--> Gemini
-    Live --> DB[(PostgreSQL)]
-    DB <--> Worker
 ```
 
 1. The browser turns speech into text. Only text reaches the backend, never audio.
-2. The backend owns the conversation: the question plan, the clock, the transcript and the limits. It streams Gemini's reply
-   sentence by sentence, so the interviewer starts talking before the reply is complete.
-3. The browser speaks the reply, and the avatar moves its mouth to the words.
+2. The backend owns the conversation: the question plan, the clock, the transcript and the limits. It streams the reply sentence
+   by sentence, so the interviewer starts talking before the reply is complete. The default model,
+   `gemini-3.5-flash-lite`, keeps turn latency low.
+3. The browser speaks the reply. The word timings of the browser's voice drive the interviewer's lip sync; timings are estimated
+   when a voice doesn't report them.
 4. After the interview, a background job scores the transcript against a fixed rubric and writes the report.
 
-## Engineering highlights
+Some engineering decisions:
 
-- **Each live interview is an actor.** One mailbox per session and an explicit state machine replace locks. A dropped connection
-  can come back within two minutes, and interviews left behind by a crash are closed automatically.
-- **AI output is checked, not trusted.** Reports must match a schema, and each quote is compared with the transcript. The
-  AI gets one chance to correct itself; a quote that still can't be found is left out.
-- **Repeatable scoring.** Rubrics and prompts are versioned files. Scoring one behavioural transcript five times gave overall
-  scores within 0.4 points on a 5-point scale.
-- **Built for a free quota.** An interview starts only if the day's remaining requests can cover it, and reports that hit the limit
-  wait for the reset instead of failing.
-- **Providers are replaceable.** The AI, the voice and the avatar each sit behind an interface, with fakes for tests.
-- **Security:** server-side sessions, CSRF protection, rate limits, owner-only access to interviews, and a Content Security Policy.
+- **Each live interview is an actor:** one mailbox per session and an explicit state machine instead of locks. A dropped
+  connection can come back within two minutes.
+- **AI output is checked, not trusted.** Reports must match a schema, and each quote is compared with the transcript.
+- **Repeatable scoring.** Rubrics and prompts are versioned files.
+- **Built for a free quota.** An interview starts only if the day's remaining requests can cover it.
 - **Accessibility:** automated WCAG 2.2 AA checks, keyboard operation, captions and reduced motion.
-- **Traceable.** One id in the logs shows a whole interview across threads. Answers and personal data are not logged.
 
 ## Tech stack
 
 | Part | Technology |
 |------|------------|
-| Frontend | React 19, TypeScript, Vite 8, Tailwind CSS 4, Three.js with React Three Fiber |
-| Backend | Java 17, Spring Boot 4 (Security, Data JPA, WebSocket), Flyway |
+| Frontend | React 19, TypeScript 7, Vite 8, Tailwind CSS 4, React Router 8, Motion, Lenis |
+| 3D interviewer | Three.js, React Three Fiber, `@pixiv/three-vrm` |
+| Backend | Java 17, Spring Boot 4.2 (Security, Data JPA, WebSocket, Session), Flyway |
 | Database | PostgreSQL 18 |
-| AI and voice | Gemini API (free tier), Web Speech API |
-| Tests | JUnit 5, Vitest, Testing Library, axe-core |
+| AI | Gemini API free tier: `gemini-3.5-flash-lite`, falling back to `gemini-flash-lite-latest` |
+| Voice | Web Speech API |
+| Tests | JUnit 5, Vitest, Testing Library, axe-core, oxlint |
+
+## Running modes
+
+| Mode | What runs | How |
+|------|-----------|-----|
+| Full app, on your computer | Spring Boot, PostgreSQL and the Vite dev server on http://localhost:5173, which forwards `/api` requests and the interview's WebSocket to the backend | [Getting started](#getting-started-windows) |
+| Hosted | Frontend on Vercel, backend in a container, PostgreSQL 18 | See below |
+| Landing page only | No sign-in; the start buttons lead to this repository | Build with `VITE_LANDING_ONLY=true` |
+
+### Hosting it
+
+1. **Database:** a PostgreSQL 18 database (the schema uses `uuidv7()`), for example on Neon.
+2. **Backend:** build [backend/Dockerfile](backend/Dockerfile) on a container host, with health check `/actuator/health`. Set
+   `DB_URL` (with `?sslmode=require`), `DB_USERNAME`, `DB_PASSWORD`, `GEMINI_API_KEY`, and `ALLOWED_ORIGINS` and
+   `CORS_ALLOWED_ORIGINS` (both the frontend's address).
+3. **Frontend:** import the repository on Vercel with root directory `frontend` ([vercel.json](frontend/vercel.json)), and set
+   `VITE_API_BASE_URL` to the backend's address before building.
+
+If frontend and backend are on different sites (for example `vercel.app` and `onrender.com`), also set
+`COOKIE_SAME_SITE=none`. Browsers that block third-party cookies, such as Safari, then cannot sign in: use one domain for both
+(`app.example.com` and `api.example.com`) to avoid that.
 
 ## Getting started (Windows)
 
@@ -106,51 +139,105 @@ Everything here is free, and nothing needs a credit card.
 
 3. Get a free Gemini API key at [Google AI Studio](https://aistudio.google.com/apikey). It runs the interviewer and the reports.
 
-4. Create the database and save your settings. The script asks for the `postgres` password, a new password for
-   CallCoach's own database user, and the Gemini key. All prompts are hidden.
+4. Create the database and save your settings. The script asks for the `postgres` password, a new password for CallCoach's own
+   database user, and the Gemini key. All prompts are hidden.
 
    ```powershell
    cd backend
    powershell -ExecutionPolicy Bypass -File db\setup-local.ps1
    ```
 
-   Run it again at any time to change the key or a password; your data and other settings stay. If PostgreSQL uses
-   another port than 5432, add `-Port 5433`.
+   Run it again at any time to change the key or a password. If PostgreSQL uses a port other than 5432, add `-Port 5433`.
 
 5. Install the frontend packages:
 
    ```powershell
    cd ..\frontend
-   npm install
+   npm ci
    ```
 
-The settings are in `backend/.env`. That file holds your passwords and key: it is git-ignored, so keep it that way, and
-never copy the key into the frontend. [backend/.env.example](backend/.env.example) lists every setting.
+6. Start the app in two terminals, both from the project folder.
 
-### Run it
+   ```powershell
+   cd backend
+   .\mvnw.cmd spring-boot:run
+   ```
 
-Use two terminals, both from the project folder.
+   ```powershell
+   cd frontend
+   npm run dev
+   ```
 
-```powershell
-cd backend
-.\mvnw.cmd spring-boot:run
-```
-
-```powershell
-cd frontend
-npm run dev
-```
-
-Then open http://localhost:5173 in Chrome or Edge (the other browsers cannot recognise speech, so answers are typed there),
-create an account, and allow the microphone when the interview asks for it.
-
-[frontend/vercel.json](frontend/vercel.json) deploys only the landing page to Vercel (set the root directory to `frontend`). It
-builds with `VITE_LANDING_ONLY=true`: no sign-in, and the start buttons lead to this page.
+7. Open http://localhost:5173 in Chrome or Edge (other browsers cannot recognise speech, so answers are typed there), create an
+   account, and allow the microphone when the interview asks for it.
 
 To work on the pages without a key or quota, set `LLM_PROVIDER=fake` in `backend/.env`: the interviewer then says placeholder
 sentences.
 
-### Troubleshooting
+## Environment variables
+
+The backend reads these from `backend/.env` or from the real environment, which takes precedence. `backend/.env` holds your
+passwords and key: it is git-ignored, so keep it that way, and never put the key in the frontend. The setup script writes the
+important settings; [backend/.env.example](backend/.env.example) is the template.
+
+| Variable | Default | Required | Purpose |
+|----------|---------|----------|---------|
+| `DB_URL` | `jdbc:postgresql://localhost:5432/callcoach` | No | Database address |
+| `DB_USERNAME` | `callcoach` | No | Database user |
+| `DATABASE_URL_UNPOOLED`, `DATABASE_URL` | none | No | Neon's connection string, used instead of the three `DB_*` settings when `DB_URL` is unset |
+| `DB_PASSWORD` | none | **Yes** | Database password; the backend does not start without it |
+| `SERVER_ADDRESS` | `127.0.0.1` | No | Address the backend listens on (only this computer) |
+| `SERVER_PORT` | `8080` | No | Backend port |
+| `PORT` | none | No | Set by container hosts; wins over `SERVER_PORT` |
+| `SPRING_PROFILES_ACTIVE` | none | When hosted | `prod` listens on `0.0.0.0` and logs to stdout |
+| `FORWARD_HEADERS_STRATEGY` | `none` (`framework` in prod) | No | How the proxy's forwarded headers are read |
+| `CORS_ALLOWED_ORIGINS` | empty | When hosted apart | Frontend origins allowed to call the API |
+| `COOKIE_SAME_SITE` | `lax` | No | `none` when frontend and backend are on different sites |
+| `DB_POOL_SIZE` | `5` | No | Database connections in the prod profile |
+| `GEMINI_API_KEY` | empty | For real interviews | Gemini key from Google AI Studio |
+| `LLM_PROVIDER` | `gemini` | No | `fake` gives placeholder replies with no network |
+| `GEMINI_PRIMARY_MODEL` | `gemini-3.5-flash-lite` | No | Model tried first |
+| `GEMINI_FALLBACK_MODEL` | `gemini-flash-lite-latest` | No | Tried when the first fails; empty means none |
+| `LLM_DAILY_REQUESTS` | `400` | No | Gemini requests per day for the whole app |
+| `ALLOWED_ORIGINS` | `http://localhost:5173` | No | Origins allowed to open the interview socket |
+| `LOG_FILE` | `logs/callcoach.log` | No | Log file, relative to `backend/` |
+| `COOKIE_SECURE` | `true` | No | Marks the session cookie `Secure` |
+| `API_DOCS_ENABLED` | `false` | No | Serves the OpenAPI description |
+
+## API and protocols
+
+- **REST,** under `/api/v1`, with a session cookie and CSRF protection: [contracts/openapi.json](contracts/openapi.json).
+- **Live interview,** a WebSocket at `/api/v1/interviews/{id}/live`:
+  [contracts/realtime-protocol.md](contracts/realtime-protocol.md).
+
+## Testing and quality
+
+| Command | Run in | What it does | Needs database |
+|---------|--------|--------------|----------------|
+| `.\mvnw.cmd test` | `backend/` | Backend unit tests (`*Test`) | No |
+| `.\mvnw.cmd verify` | `backend/` | Unit and integration tests (`*IT`) | Yes |
+| `npm test` | `frontend/` | Frontend tests (Vitest) | No |
+| `npm run lint` | `frontend/` | Lint (oxlint) | No |
+| `npm run build` | `frontend/` | Type check and production build | No |
+| `$env:VITE_LANDING_ONLY='true'; npm run build` | `frontend/` | The landing-only build (clear the variable afterwards) | No |
+| `npm run api:types` | `frontend/` | Regenerates the API types from `contracts/openapi.json` | No |
+| `.\mvnw.cmd test "-Dtest=EvaluatorQualityCheck"` | `backend/` | Scores made-up interviews with real Gemini; uses the free quota | No |
+
+## Security and privacy
+
+- **Sessions** are kept on the server, behind an HttpOnly, SameSite cookie. State-changing requests need a CSRF token.
+- **Rate limits** on sign-in (10 attempts a minute) and registration (5 an hour), and a daily AI request budget.
+- **Owner-only access:** another user's interview is answered as "not found".
+- **Content Security Policy:** the built pages load only the site's own files (plus `blob:` for the textures inside the 3D
+  models).
+- **Consent:** you accept a consent screen before your first interview.
+- **No audio** is stored or sent to the CallCoach backend. Only text reaches Gemini. In Chrome and Edge, speech recognition can
+  send audio to the browser's maker.
+- **Your answers go to Google.** On the Gemini free tier, Google may use them to improve its products. Avoid sharing personal
+  details.
+- **Deletion:** you can delete a single interview, or your whole account.
+
+## Troubleshooting
 
 | What you see | What to do |
 |--------------|------------|
@@ -158,61 +245,25 @@ sentences.
 | "PostgreSQL cannot be reached" when the backend starts | Start the `postgresql-x64-18` service in Windows Services |
 | Port 8080 is in use | Another backend is still running. Close its terminal |
 | "CallCoach could not start. Cannot reach the server" in the browser | Start the backend, or wait until it has started |
-| An error that the interviewer is not available or could not reply, every time | The Gemini key is missing or wrong. Run the setup script again, then restart the backend |
+| The interviewer is not available or could not reply, every time | The Gemini key is missing or wrong. Run the setup script again, then restart the backend |
+| A portrait instead of the 3D interviewer | The model did not load. Check `frontend/public/avatars/` |
 | An error with "Reference: 1a2b3c4d" | Look that reference up in the log, see below |
 
-### AI quota
+## AI quota and logs
 
-All users share one free Gemini quota. `LLM_DAILY_REQUESTS` in `backend/.env` (default 400) is how many requests the app
-may plan for per day; set it a little below the daily limit that Google AI Studio shows for your account.
-
-Admins see the usage on the Account page. To make an account an admin, run this in the `callcoach` database, then sign in again:
+All users share one free Gemini quota. Set `LLM_DAILY_REQUESTS` a little below the daily limit that Google AI Studio shows for
+your account. Admins see the usage on the Account page. To make an account an admin, run this in the `callcoach` database, then
+sign in again:
 
 ```sql
 UPDATE users SET role = 'ADMIN' WHERE email = 'you@example.com';
 ```
 
-### Logs
-
-The backend writes to the terminal and to `backend/logs/callcoach.log` (older days are kept for 2 weeks, at most 50 MB).
-Each line starts with two ids in brackets: the web request, then the interview (`-` when there is none).
+The backend writes to the terminal and to `backend/logs/callcoach.log` (kept for 2 weeks, at most 50 MB). Each line starts with
+the web request's id, then the interview's. Logs hold ids, counts and timings, not answers, names, emails, passwords or keys.
 
 ```powershell
-# One failed request, by the reference shown in the browser
 Select-String -Path backend\logs\callcoach.log -Pattern "1a2b3c4d" -Context 0,20
-```
-
-```powershell
-# Everything about one interview. Its id is in the address bar: /interviews/<id>
-Select-String -Path backend\logs\callcoach.log -Pattern "01a268bf-38f1-7440-90f9-0d32ec9e1aa2"
-```
-
-Logs hold ids, counts and timings. CallCoach does not write answers, names, emails, passwords or keys to them.
-
-## Tests
-
-225 backend tests (57 of them against a real PostgreSQL) and 204 frontend tests.
-
-| Command | Runs | Needs database |
-|---------|------|----------------|
-| `.\mvnw.cmd test` (in `backend/`) | Backend unit tests (`*Test`) | No |
-| `.\mvnw.cmd verify` (in `backend/`) | Unit + integration tests (`*IT`) | Yes |
-| `npm test` (in `frontend/`) | Frontend unit tests (Vitest) | No |
-| `npm run lint` (in `frontend/`) | Frontend linter (oxlint) | No |
-| `npm run build` (in `frontend/`) | Type check + production build | No |
-| `.\mvnw.cmd test "-Dtest=EvaluatorQualityCheck"` (in `backend/`) | Scores made-up interviews with real Gemini; uses the free quota | No |
-| `npm run api:types` (in `frontend/`) | Regenerates `src/api/generated/openapi.d.ts` from `contracts/openapi.json` (which `mvnw verify` rewrites) | No |
-
-## Project structure
-
-```
-backend/     Spring Boot application
-  src/main/resources/   prompts, rubrics, interviewer personas, database migrations
-  db/                   local setup script
-frontend/    React application
-contracts/   REST API (OpenAPI) and the live interview's WebSocket protocol
-docs/        requirements, architecture and decision records
-spikes/      early experiments, not part of the app
 ```
 
 ## Documentation
@@ -222,21 +273,26 @@ spikes/      early experiments, not part of the app
 | [Product requirements](docs/PRD.md) | Who it is for, and what it must do |
 | [Architecture](docs/ARCHITECTURE.md) | The original design. Where the code differs, the decision records say why |
 | [Decision records](docs/decisions/) | Each important choice, its reasons and its measurements |
-| [WebSocket protocol](contracts/realtime-protocol.md) | Messages between the room and the backend |
 | [Plan](docs/PLAN.md) | What was built in each phase |
+
+```
+backend/     Spring Boot application (prompts, rubrics, personas and migrations in src/main/resources; setup script in db/)
+frontend/    React application (3D models in public/avatars)
+contracts/   REST API (OpenAPI) and the WebSocket protocol
+docs/        requirements, architecture and decision records
+spikes/      early experiments, not part of the app
+```
 
 ## Status and limits
 
-All planned features of version 1 are built. Good to know before you use it:
-
-- It is made to run on your own computer. Hosting it for others still needs HTTPS, email verification and password reset.
+- It can be hosted, but email verification and password reset are not built yet.
 - Voice answers need Chrome or Edge, and phones are not supported. Interviews are in English.
+- The interviewers are the VRoid base models: simple anime-style characters.
 - Most testing used typed answers. Long spoken interviews need more real-world testing.
 - Scores come from an AI and are for practice. They can be wrong, and they don't predict a hiring decision. Pace and filler words
   are estimates and don't count towards the score.
-- **Privacy:** your answers are sent to Google's Gemini API. On the free tier, Google may use them to improve its products. In
-  Chrome and Edge, speech recognition can also send audio to the browser's maker. Avoid sharing personal details.
 
 ## License
 
-[MIT](LICENSE)
+The code is [MIT](LICENSE). The two VRM avatar models are [CC0](frontend/public/avatars/LICENSE.md) and are not covered by the
+MIT license.

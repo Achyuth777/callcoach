@@ -24,6 +24,8 @@ import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
+import com.callcoach.common.config.CorsProperties;
+
 import jakarta.servlet.http.HttpSession;
 
 /**
@@ -67,9 +69,11 @@ public class SecurityConfig {
             SecurityContextRepository securityContextRepository,
             CsrfTokenRepository csrfTokenRepository,
             AuthProperties authProperties,
+            CorsProperties corsProperties,
             ApplicationEventPublisher events,
             @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver) throws Exception {
         http
+                .cors(cors -> cors.configurationSource(CorsPolicy.source(corsProperties)))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, AuthRateLimitFilter.CSRF_PATH).permitAll()
                         .requestMatchers(HttpMethod.POST, AuthRateLimitFilter.LOGIN_PATH, AuthRateLimitFilter.REGISTER_PATH)

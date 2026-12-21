@@ -1,3 +1,5 @@
+import { API_BASE_URL } from './baseUrl'
+
 export type BackendHealth = 'up' | 'down' | 'unreachable'
 
 /**
@@ -7,7 +9,7 @@ export type BackendHealth = 'up' | 'down' | 'unreachable'
 export async function fetchBackendHealth(signal?: AbortSignal): Promise<BackendHealth> {
   let response: Response
   try {
-    response = await fetch('/actuator/health', { signal, headers: { Accept: 'application/json' } })
+    response = await fetch(`${API_BASE_URL}/actuator/health`, { signal, headers: { Accept: 'application/json' } })
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error
     return 'unreachable'

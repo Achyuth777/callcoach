@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { seeded } from '../../../test/avatarTestDriver'
 import type { MouthSample } from '../lipSync'
 import { CodeAvatarDriver } from './codeAvatarDriver'
-import { createRig } from './rigPose'
 
 const SILENT: MouthSample = { viseme: 'sil', weight: 0 }
 
@@ -64,16 +63,5 @@ describe('CodeAvatarDriver', () => {
     const driver = new CodeAvatarDriver(seeded(1))
     driver.setSway(0)
     expect(Math.abs(run(driver, 0, 8000).breathe)).toBeLessThan(0.01)
-  })
-})
-
-describe('createRig', () => {
-  it('fills the rig through its ref callbacks', () => {
-    const { rig, refs } = createRig()
-    const head = {} as never
-    refs.head(head)
-    expect(rig.head).toBe(head)
-    refs.head(null)
-    expect(rig.head).toBeNull()
   })
 })

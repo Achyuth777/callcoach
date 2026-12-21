@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { AvatarController } from './avatarController'
 import type { BehaviourPhase } from './behaviourController'
 
-const AvatarStage = lazy(() => import('./code/AvatarStage'))
+const AvatarStage = lazy(() => import('./vrm/VrmStage'))
 
 const SAMPLE =
   'Thanks for joining me today. Could you walk me through a project you are proud of, and the hardest problem you solved in it?'
@@ -53,7 +53,7 @@ export function AvatarPreviewPage() {
     <section className="space-y-4">
       <h1 className="text-xl font-semibold">Avatar preview</h1>
       <p className="text-sm text-slate-600">
-        Development page: phases, gestures and lip sync of the code-built interviewer.
+        Development page: phases, gestures and lip sync of the VRM interviewer.
       </p>
       <div className="aspect-video w-full max-w-2xl overflow-hidden rounded-lg border border-slate-300 bg-slate-200">
         {unavailable ? (

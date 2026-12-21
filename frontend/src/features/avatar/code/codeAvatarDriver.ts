@@ -1,7 +1,7 @@
 import type { AvatarDriver, Gaze, Gesture, Mood, Posture, Viseme } from '../avatarDriver'
 import type { MouthSample } from '../lipSync'
 
-/** Everything the code-built avatar's meshes need for one frame. Angles in radians, the rest 0–1 unless noted. */
+/** Everything the stage needs to draw one frame. Angles in radians, the rest 0–1 unless noted. */
 export interface AvatarPose {
   jawOpen: number
   mouthWide: number
@@ -83,8 +83,8 @@ interface ActiveGesture {
 const TAU = { mouth: 35, gaze: 90, mood: 400, posture: 700, sway: 1000 }
 
 /**
- * The code-built avatar's AvatarDriver (ADR 0007). Commands set targets; `update` eases towards them, plays
- * gestures and blinks, and returns the pose for this frame. No WebGL here, so it is unit-testable.
+ * The AvatarDriver (ADR 0007). Commands set targets; `update` eases towards them, plays
+ * gestures and blinks, and returns the pose for this frame. Nothing is drawn here, so it is unit-testable.
  */
 export class CodeAvatarDriver implements AvatarDriver {
   private readonly random: () => number

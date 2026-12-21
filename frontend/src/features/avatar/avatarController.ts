@@ -9,7 +9,7 @@ export interface AvatarControllerOptions {
 }
 
 /**
- * What the room talks to: behaviour rules, lip sync and the code-built driver behind one object.
+ * What the room talks to: behaviour rules, lip sync and the pose driver behind one object.
  * All times are on one clock (performance.now() in the browser); the stage calls `frame(now)` every frame.
  */
 export class AvatarController {
@@ -19,10 +19,12 @@ export class AvatarController {
   private started = false
   /** The current sentence's mouth timings are estimates, until the voice reports real word boundaries. */
   private estimating = false
+  private reduced: boolean
 
   constructor(options: AvatarControllerOptions) {
     this.driver = new CodeAvatarDriver(options.random)
     this.behaviour = new BehaviourController(this.driver, options)
+    this.reduced = options.reducedMotion
   }
 
   /** The clock starts on first use (a phase change or the first frame), so construction needs no time. */
@@ -36,6 +38,11 @@ export class AvatarController {
     return this.behaviour.currentPhase
   }
 
+  /** For the stage, which has movement of its own to switch off. */
+  get reducedMotion(): boolean {
+    return this.reduced
+  }
+
   setPhase(phase: BehaviourPhase, now: number, detail?: PhaseDetail): void {
     this.ensureStarted(now)
     if (phase !== 'speaking') this.track.clear()
@@ -44,6 +51,7 @@ export class AvatarController {
 
   setReducedMotion(reduced: boolean, now: number): void {
     this.ensureStarted(now)
+    this.reduced = reduced
     this.behaviour.setReducedMotion(reduced, now)
   }
 
