@@ -61,7 +61,7 @@ describe('accessibility of the app shell', () => {
     expect(screen.getByRole('main')).toHaveFocus()
   })
 
-  it.each(['/', '/login', '/register'])('has no WCAG problems that axe can find on %s for visitors', async (path) => {
+  it.each(['/', '/login', '/register', '/forgot-password', '/reset-password'])('has no WCAG problems that axe can find on %s for visitors', async (path) => {
     open(path, signedOut)
     await screen.findByRole('heading', { level: 1 })
     expect(await accessibilityProblems()).toEqual([])

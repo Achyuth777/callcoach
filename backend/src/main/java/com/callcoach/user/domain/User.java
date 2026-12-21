@@ -76,6 +76,10 @@ public class User {
         this.consentedAt = at;
     }
 
+    public void changePasswordHash(String newHash) {
+        this.passwordHash = newHash;
+    }
+
     public boolean hasConsentedTo(String version) {
         return version.equals(consentVersion);
     }

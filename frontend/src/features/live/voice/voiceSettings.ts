@@ -81,12 +81,22 @@ export function isEnglish(voice: SpeechSynthesisVoice): boolean {
   return voice.lang.toLowerCase().startsWith('en')
 }
 
+/**
+ * The English voices worth offering. Chrome's "Google …" voices are streamed from Google and can stay silent without
+ * reporting an error, so they are left out, unless the browser has no other English voice.
+ */
+export function usableVoices(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice[] {
+  const english = voices.filter(isEnglish)
+  const others = english.filter((v) => !v.name.startsWith('Google '))
+  return others.length > 0 ? others : english
+}
+
 /** The browser's English voices; Chrome loads them after the page, so this updates on `voiceschanged`. */
 export function useEnglishVoices(synth: SpeechSynthesis | undefined = globalThis.speechSynthesis): SpeechSynthesisVoice[] {
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>(() => (synth ? synth.getVoices().filter(isEnglish) : []))
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>(() => (synth ? usableVoices(synth.getVoices()) : []))
   useEffect(() => {
     if (!synth) return
-    const update = () => setVoices(synth.getVoices().filter(isEnglish))
+    const update = () => setVoices(usableVoices(synth.getVoices()))
     update()
     synth.addEventListener('voiceschanged', update)
     return () => synth.removeEventListener('voiceschanged', update)

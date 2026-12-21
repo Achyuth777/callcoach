@@ -3,7 +3,9 @@ import { Route, Routes } from 'react-router'
 import { AccountPage } from '../features/account/AccountPage'
 import { GuestOnly, RequireAuth } from '../features/auth/AuthGate'
 import { AuthShell } from '../features/auth/AuthShell'
+import { ForgotPasswordForm } from '../features/auth/ForgotPasswordForm'
 import { RegisterForm } from '../features/auth/RegisterForm'
+import { ResetPasswordForm } from '../features/auth/ResetPasswordForm'
 import { SignInForm } from '../features/auth/SignInForm'
 import { useAuth } from '../features/auth/useAuth'
 import { HistoryPage } from '../features/history/HistoryPage'
@@ -31,7 +33,9 @@ export function AppRoutes() {
       <Route element={<GuestOnly />}>
         <Route path="login" element={<AuthShell aside><SignInForm /></AuthShell>} />
         <Route path="register" element={<AuthShell aside><RegisterForm /></AuthShell>} />
+        <Route path="forgot-password" element={<AuthShell aside><ForgotPasswordForm /></AuthShell>} />
       </Route>
+      <Route path="reset-password" element={<AuthShell aside><ResetPasswordForm /></AuthShell>} />
       <Route element={<RequireAuth />}>
         <Route element={<AppLayout />}>
           <Route path="interviews" element={<HistoryPage />} />

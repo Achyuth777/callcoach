@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { fakeVoice } from '../../../test/fakeSpeech'
-import { DEFAULT_VOICE_SETTINGS, loadVoiceSettings, pickVoice, saveVoiceSettings } from './voiceSettings'
+import { DEFAULT_VOICE_SETTINGS, loadVoiceSettings, pickVoice, saveVoiceSettings, usableVoices } from './voiceSettings'
 
 const andrew = fakeVoice('Microsoft Andrew Online (Natural) - English (United States)')
 const david = fakeVoice('Microsoft David - English (United States)', 'en-US', true)
@@ -37,5 +37,18 @@ describe('voice settings storage', () => {
     expect(loadVoiceSettings(fake)).toEqual(DEFAULT_VOICE_SETTINGS)
     storage.set('callcoach.voice.v1', '{not json')
     expect(loadVoiceSettings(fake)).toEqual(DEFAULT_VOICE_SETTINGS)
+  })
+})
+
+describe('usableVoices', () => {
+  const voice = (name: string, lang = 'en-US') => ({ name, lang }) as SpeechSynthesisVoice
+
+  it('leaves out Google voices, which can be silent, and other languages', () => {
+    const list = [voice('Google US English'), voice('Microsoft Zira'), voice('Microsoft Hedda', 'de-DE')]
+    expect(usableVoices(list).map((v) => v.name)).toEqual(['Microsoft Zira'])
+  })
+
+  it('keeps them when there is no other English voice', () => {
+    expect(usableVoices([voice('Google US English')])).toHaveLength(1)
   })
 })
