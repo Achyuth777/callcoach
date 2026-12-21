@@ -43,7 +43,6 @@ export function useLiveInterview(
   useEffect(() => {
     const record = (timing: TurnTiming | null) => {
       if (!timing) return
-      console.info('[callcoach] response time', timing)
       setTimings((previous) => [...previous.slice(-19), timing])
     }
     const speaker = new InterviewerVoice(globalThis.speechSynthesis ?? null, {

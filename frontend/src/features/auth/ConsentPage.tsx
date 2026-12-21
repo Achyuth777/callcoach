@@ -12,6 +12,17 @@ export function ConsentPage() {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  async function handleSignOut() {
+    setPending(true)
+    setError(null)
+    try {
+      await signOut()
+    } catch {
+      setError('Could not sign out. Please try again.')
+      setPending(false)
+    }
+  }
+
   async function handleAgree() {
     setPending(true)
     setError(null)
@@ -45,7 +56,7 @@ export function ConsentPage() {
         </label>
       </div>
       <div className="flex items-center justify-between gap-3">
-        <button type="button" onClick={() => void signOut()} className="text-sm text-slate-600 underline">
+        <button type="button" disabled={pending} onClick={() => void handleSignOut()} className="text-sm text-slate-600 underline">
           Sign out
         </button>
         <button

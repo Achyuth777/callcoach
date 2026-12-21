@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useLocation } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { PageHeading } from '../../components/PageHeading'
 import { TextField } from '../../components/TextField'
 import { useFocusFirstError } from '../../components/useFocusFirstError'
@@ -15,13 +15,16 @@ export function RegisterForm() {
   const [errors, setErrors] = useState(NO_ERRORS)
   const { state: returnState } = useLocation() // where to go after signing in: kept when switching forms
   const form = useFocusFirstError(errors)
+  const navigate = useNavigate()
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     setPending(true)
     setErrors(NO_ERRORS)
     try {
-      await signUp(email, password, displayName)
+      if (!(await signUp(email, password, displayName))) {
+        navigate('/login', { state: { ...(returnState as object | null), notice: 'Your account was created. Please sign in.' } })
+      }
     } catch (error) {
       setErrors(toFormErrors(error))
       setPending(false)

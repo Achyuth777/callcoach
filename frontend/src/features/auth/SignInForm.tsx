@@ -12,7 +12,8 @@ export function SignInForm() {
   const [password, setPassword] = useState('')
   const [pending, setPending] = useState(false)
   const [errors, setErrors] = useState(NO_ERRORS)
-  const { state: returnState } = useLocation() // where to go after signing in: kept when switching forms
+  // `notice` is for this visit only; the rest (where to go after signing in) is kept when switching forms.
+  const { notice, ...returnState } = (useLocation().state ?? {}) as { notice?: string }
   const form = useFocusFirstError(errors)
 
   async function handleSubmit(event: FormEvent) {
@@ -38,6 +39,11 @@ export function SignInForm() {
         <PageHeading title="Sign in" className="font-display text-4xl" />
         <p className="mt-2 text-slate-600">Pick up where you left off.</p>
       </div>
+      {notice && (
+        <p role="status" className="rounded-md bg-green-50 px-3 py-2 text-sm text-green-800">
+          {notice}
+        </p>
+      )}
       {errors.message && (
         <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
           {errors.message}

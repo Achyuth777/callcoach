@@ -176,6 +176,21 @@ describe('HistoryPage', () => {
   })
 })
 
+describe('HistoryPage past the last page', () => {
+  it('says the page is empty and leads back to the first one', async () => {
+    fakeBackend({
+      'GET /api/v1/interviews?page=98&size=10': () => Response.json({ items: [], page: 98, size: 10, totalItems: 1, totalPages: 1 }),
+      'GET /api/v1/interviews?page=0&size=10': () => Response.json(page([summary('i1', 'HR', 'Product manager')])),
+    })
+    renderAt('/interviews?page=98')
+
+    expect(await screen.findByText('No interviews on this page.')).toBeInTheDocument()
+    expect(screen.queryByText('No interviews yet.')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Back to page 1' }))
+    expect(await screen.findByRole('list', { name: 'Interviews' })).toHaveTextContent('Product manager')
+  })
+})
+
 describe('HistoryPage scores', () => {
   it('shows the overall score once there is a report', async () => {
     fakeBackend({

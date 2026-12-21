@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { onSessionExpired } from '../../api/client'
 import { acceptConsent, deleteAccount, fetchMe, login, logout, register } from './authApi'
 import { AuthContext, type AuthState, type AuthValue } from './authState'
 import { CONSENT_VERSION } from './consentText'
@@ -30,6 +31,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  // The session can run out while the page is open: ask again, so that RequireAuth leads to the sign-in page.
+  useEffect(() => onSessionExpired(() => {
+    void loadState().then((next) => setState((current) => (current.status === 'signedIn' ? next : current)))
+  }), [])
+
   const value = useMemo<AuthValue>(
     () => ({
       state,
@@ -40,8 +46,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       signUp: async (email, password, displayName) => {
         await register(email, password, displayName)
-        await login(email, password)
+        try {
+          await login(email, password)
+        } catch {
+          return false // The account exists now: trying to register again would fail.
+        }
         await refresh()
+        return true
       },
       signOut: async () => {
         await logout()

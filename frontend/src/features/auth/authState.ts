@@ -12,7 +12,8 @@ export type AuthValue = {
   state: AuthState
   refresh: () => Promise<void>
   signIn: (email: string, password: string) => Promise<void>
-  signUp: (email: string, password: string, displayName: string) => Promise<void>
+  /** False when the account was created but signing in to it failed. */
+  signUp: (email: string, password: string, displayName: string) => Promise<boolean>
   signOut: () => Promise<void>
   giveConsent: () => Promise<void>
   removeAccount: () => Promise<void>

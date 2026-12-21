@@ -31,6 +31,18 @@ export function resetCsrf() {
   csrf = null
 }
 
+/** A wrong password is a 401 too, and `/auth/me` is how the app asks: neither means a session ran out. */
+const NOT_AN_EXPIRY = ['/auth/login', '/auth/me']
+let sessionExpired: (() => void) | undefined
+
+/** Calls `listener` when any other request is refused for lack of a session. Returns how to stop. */
+export function onSessionExpired(listener: () => void): () => void {
+  sessionExpired = listener
+  return () => {
+    if (sessionExpired === listener) sessionExpired = undefined
+  }
+}
+
 type Options = { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown }
 
 export async function api<T = void>(path: string, { method = 'GET', body }: Options = {}): Promise<T> {
@@ -42,6 +54,7 @@ export async function api<T = void>(path: string, { method = 'GET', body }: Opti
     resetCsrf()
     response = await send(path, method, body, mutating)
   }
+  if (response.status === 401 && !NOT_AN_EXPIRY.includes(path)) sessionExpired?.()
   if (!response.ok) throw await toApiError(response)
   const text = await response.text() // empty for 204, and for 202 when work was only queued
   return (text ? JSON.parse(text) : undefined) as T

@@ -20,7 +20,7 @@ export function HowItWorks() {
             <h2 id="how-it-works-title" className={`${H2} mt-4`}>Your first rehearsal takes ten minutes</h2>
           </Reveal>
           <Reveal>
-            <p className="max-w-[25rem] text-body text-charcoal">Fill in one short form, check your microphone and start. Interviews last between 10 and 45 minutes.</p>
+            <p className="max-w-[25rem] text-body text-charcoal">Fill in one short form and start. Interviews last between 10 and 45 minutes.</p>
             <StartLink className={`${BUTTON} mt-8`} />
           </Reveal>
         </RevealGroup>

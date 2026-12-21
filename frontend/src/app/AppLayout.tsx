@@ -11,12 +11,16 @@ const navClass = ({ isActive }: { isActive: boolean }) =>
 export function AppLayout() {
   const { signOut } = useAuth()
   const [pending, setPending] = useState(false)
+  const [signOutFailed, setSignOutFailed] = useState(false)
   const main = useRef<HTMLElement>(null)
 
   async function handleSignOut() {
     setPending(true)
+    setSignOutFailed(false)
     try {
       await signOut()
+    } catch {
+      setSignOutFailed(true)
     } finally {
       setPending(false)
     }
@@ -42,6 +46,11 @@ export function AppLayout() {
         </div>
       </header>
       <main ref={main} tabIndex={-1} className="mx-auto max-w-3xl p-6 outline-none">
+        {signOutFailed && (
+          <p role="alert" className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+            Could not sign out. Please try again.
+          </p>
+        )}
         <Outlet />
       </main>
     </div>

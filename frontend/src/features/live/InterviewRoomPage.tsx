@@ -304,9 +304,11 @@ function ConnectionBanner({ state, interviewId }: { state: LiveState; interviewI
   return (
     <div role="alert" className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
       {CONNECTION_MESSAGES[state.connection]}{' '}
-      {(state.connection === 'lost' || state.connection === 'replaced') && (
+      {(state.connection === 'closed' || state.connection === 'lost' || state.connection === 'replaced') && (
         <Link to={`/interviews/${interviewId}`} className="font-medium underline">Back to the interview</Link>
       )}
+      {/* A full page load: the app still believes it is signed in, and would send a router link straight back. */}
+      {state.connection === 'signedOut' && <a href="/login" className="font-medium underline">Sign in again</a>}
     </div>
   )
 }

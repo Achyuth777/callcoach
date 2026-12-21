@@ -192,6 +192,68 @@ describe('signing in and protected pages', () => {
     expect(await screen.findByRole('heading', { name: 'Your interviews' })).toBeInTheDocument()
   })
 
+  it('sends a new user to sign in when the account was made but signing in failed', async () => {
+    fakeBackend({
+      'GET /api/v1/auth/csrf': csrfRoute,
+      'GET /api/v1/auth/me': () => problem(401, 'Sign-in required', 'Sign in to continue.'),
+      'POST /api/v1/auth/register': () => Response.json(asha, { status: 201 }),
+      'POST /api/v1/auth/login': () => problem(429, 'Too many requests', 'Wait a moment.'),
+    })
+    renderApp('/register')
+
+    const form = await screen.findByRole('form', { name: 'Create account' })
+    type(within(form).getByLabelText('Name'), 'Asha')
+    type(within(form).getByLabelText('Email'), 'asha@example.com')
+    type(within(form).getByLabelText('Password'), 'correct horse battery')
+    fireEvent.click(within(form).getByRole('button', { name: 'Create account' }))
+
+    expect(await screen.findByText('Your account was created. Please sign in.')).toBeInTheDocument()
+    expect(currentPath()).toBe('/login')
+  })
+
+  it('asks to sign in again when the session runs out, then returns to the same page', async () => {
+    let signedIn = true
+    let expired = true
+    fakeBackend({
+      'GET /api/v1/auth/csrf': csrfRoute,
+      'GET /api/v1/auth/me': () => (signedIn ? Response.json(asha) : problem(401, 'Sign-in required', 'Sign in to continue.')),
+      'POST /api/v1/auth/login': () => {
+        signedIn = true
+        expired = false
+        return noContent()
+      },
+      'GET /api/v1/interviews?page=0&size=10&type=HR': () => {
+        if (!expired) return Response.json({ items: [], page: 0, size: 10, totalItems: 0, totalPages: 0 })
+        signedIn = false
+        return problem(401, 'Sign-in required', 'Sign in to continue.')
+      },
+    })
+    renderApp('/interviews?type=HR')
+
+    await signIn()
+
+    expect(await screen.findByText('No interviews of this type yet.')).toBeInTheDocument()
+    expect(currentPath()).toBe('/interviews?type=HR')
+  })
+
+  it.each([
+    ['the header', false],
+    ['the consent page', true],
+  ])('says so when signing out from %s fails, and lets the user try again', async (_, consentRequired) => {
+    fakeBackend({
+      'GET /api/v1/auth/csrf': csrfRoute,
+      'GET /api/v1/auth/me': () => Response.json({ ...asha, consentRequired }),
+      'POST /api/v1/auth/logout': () => problem(503, 'Unavailable', 'Try later.'),
+      'GET /actuator/health': () => Response.json({ status: 'UP' }),
+    })
+    renderApp()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not sign out. Please try again.')
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeEnabled()
+  })
+
   it('shows the server message when registration fails', async () => {
     fakeBackend({
       'GET /api/v1/auth/csrf': csrfRoute,

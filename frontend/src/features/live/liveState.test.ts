@@ -41,6 +41,13 @@ describe('liveReducer', () => {
     expect(state.error).toBeNull()
   })
 
+  it('drops an old error after reconnecting, but keeps a failed reply that can be retried', () => {
+    const snapshot = server({ type: 'session.snapshot', state: 'LISTENING', turns: [], elapsedSeconds: 1, remainingSeconds: 599 })
+    expect(run({ kind: 'not-sent' }, snapshot).error).toBeNull()
+    const failed = server({ type: 'error', code: 'LLM_UNAVAILABLE', retryable: true, message: 'Try again.' })
+    expect(run(failed, snapshot).error?.message).toBe('Try again.')
+  })
+
   it('runs the local clock only while the interview is live and connected', () => {
     const snapshot = (value: 'LISTENING' | 'PAUSED' | 'READY') =>
       server({ type: 'session.snapshot', state: value, turns: [], elapsedSeconds: 10, remainingSeconds: 590 })

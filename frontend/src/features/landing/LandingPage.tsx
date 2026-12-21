@@ -24,7 +24,7 @@ import { BUTTON_LIGHT, H2, WIDTH } from './styles'
 import { ENTER, STEP } from './timing'
 import { Tracks } from './TrackTabs'
 
-/** The public start page (`/`) for visitors. Layout and tokens follow the Habitline design file. */
+/** The public start page (`/`) for visitors. Layout and tokens follow the landing page design. */
 export function LandingPage() {
   const main = useRef<HTMLElement>(null)
   return (

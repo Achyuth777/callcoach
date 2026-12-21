@@ -50,6 +50,16 @@ export function HistoryPage() {
 }
 
 function InterviewTable({ list, filtered, onPage }: { list: InterviewList; filtered: boolean; onPage: (page: number) => void }) {
+  if (list.items.length === 0 && (list.page > 0 || list.totalItems > 0)) {
+    return (
+      <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center">
+        <p className="text-slate-700">No interviews on this page.</p>
+        <button type="button" onClick={() => onPage(0)} className="mt-2 text-sm font-medium text-indigo-700 underline">
+          Back to page 1
+        </button>
+      </div>
+    )
+  }
   if (list.items.length === 0) {
     return (
       <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center">

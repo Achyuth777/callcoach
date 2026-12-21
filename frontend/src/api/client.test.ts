@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { csrfRoute, fakeBackend, headerOf, noContent, problem } from '../test/fakeBackend'
-import { api, ApiError, resetCsrf } from './client'
+import { api, ApiError, onSessionExpired, resetCsrf } from './client'
 
 describe('api client', () => {
   afterEach(() => {
@@ -86,5 +86,24 @@ describe('api client', () => {
   it("reads the dev server's error page as an unreachable backend", async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 500 })))
     await expect(api('/things')).rejects.toThrow('Check that the backend is running.')
+  })
+
+  it('reports an expired session, but not a failed sign-in or the question who is signed in', async () => {
+    const refused = () => problem(401, 'Sign-in required', 'Sign in to continue.')
+    fakeBackend({
+      'GET /api/v1/auth/csrf': csrfRoute,
+      'GET /api/v1/auth/me': refused,
+      'POST /api/v1/auth/login': refused,
+      'GET /api/v1/things': refused,
+    })
+    const expired = vi.fn()
+    const stop = onSessionExpired(expired)
+
+    await expect(api('/auth/me')).rejects.toBeInstanceOf(ApiError)
+    await expect(api('/auth/login', { method: 'POST', body: {} })).rejects.toBeInstanceOf(ApiError)
+    expect(expired).not.toHaveBeenCalled()
+    await expect(api('/things')).rejects.toBeInstanceOf(ApiError)
+    expect(expired).toHaveBeenCalledOnce()
+    stop()
   })
 })

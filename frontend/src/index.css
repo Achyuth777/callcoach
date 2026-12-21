@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * The public pages ("studio"). Tokens taken from the Habitline design file, under its own style names:
+ * The public pages ("studio"). Tokens taken from the landing page design, under its own style names:
  * Headings/* and Paragraphs/* (type), Dark, Gray and Secondary Color, Drop Shadow 01 and the button shadows.
  */
 @theme {

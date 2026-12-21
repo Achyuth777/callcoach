@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { ApiError } from '../../api/client'
 import { useResource } from '../../api/useResource'
@@ -124,7 +124,7 @@ function Failed({ interviewId, onRetried }: { interviewId: string; onRetried: ()
   )
 }
 
-function Message({ title, children }: { title: string; children: React.ReactNode }) {
+function Message({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
       <h2 className="font-semibold text-slate-900">{title}</h2>
