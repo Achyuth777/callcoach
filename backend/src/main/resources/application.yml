@@ -114,6 +114,12 @@ callcoach:
       retry-backoff: 500ms
       max-concurrent-calls: 8
       evaluator-thinking-level: high        # steadier scores (ADR 0008, decision 16); empty = model default
+  email:                     # password reset emails, through Brevo's free tier
+    provider: ${MAIL_PROVIDER:brevo}   # log: print to the console, local development only
+    api-key: ${BREVO_API_KEY:}
+    from: ${MAIL_FROM:}
+  password-reset:
+    app-url: ${APP_BASE_URL:http://localhost:5173}
   llm-budget:
     # Requests per day for the whole app. Keep it below the free daily limit shown in Google AI Studio.
     daily-requests: ${LLM_DAILY_REQUESTS:400}

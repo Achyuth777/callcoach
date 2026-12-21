@@ -36,6 +36,16 @@ export async function logout(): Promise<void> {
   }
 }
 
+/** Answers the same whether or not the address has an account. */
+export async function requestPasswordReset(email: string): Promise<void> {
+  await api('/auth/password/forgot', { method: 'POST', body: { email } })
+}
+
+export async function resetPassword(token: string, password: string): Promise<void> {
+  await api('/auth/password/reset', { method: 'POST', body: { token, password } })
+  resetCsrf() // every session of the account is gone, perhaps this browser's too
+}
+
 export async function acceptConsent(consentVersion: string): Promise<void> {
   await api('/me/consent', { method: 'POST', body: { consentVersion } })
 }

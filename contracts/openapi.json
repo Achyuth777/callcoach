@@ -91,6 +91,48 @@
         "tags" : [ "auth-controller" ]
       }
     },
+    "/api/v1/auth/password/forgot" : {
+      "post" : {
+        "operationId" : "forgot",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ForgotPasswordRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "description" : "Accepted"
+          }
+        },
+        "tags" : [ "password-reset-controller" ]
+      }
+    },
+    "/api/v1/auth/password/reset" : {
+      "post" : {
+        "operationId" : "reset",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ResetPasswordRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "password-reset-controller" ]
+      }
+    },
     "/api/v1/auth/register" : {
       "post" : {
         "operationId" : "register",
@@ -680,6 +722,19 @@
           }
         }
       },
+      "ForgotPasswordRequest" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "format" : "email",
+            "maxLength" : 254,
+            "minLength" : 0,
+            "pattern" : "\\P{Cntrl}*"
+          }
+        },
+        "required" : [ "email" ]
+      },
       "InterviewOptionsResponse" : {
         "type" : "object",
         "properties" : {
@@ -1017,6 +1072,22 @@
           }
         },
         "required" : [ "displayName", "email", "password" ]
+      },
+      "ResetPasswordRequest" : {
+        "type" : "object",
+        "properties" : {
+          "password" : {
+            "type" : "string",
+            "maxLength" : 72,
+            "minLength" : 12
+          },
+          "token" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "password", "token" ]
       },
       "TranscriptTurnResponse" : {
         "type" : "object",

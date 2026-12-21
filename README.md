@@ -34,6 +34,7 @@ what to improve.**
 - **A 3D interviewer** with lip sync, blinking, nods and posture that follow the conversation, and a reduced-motion setting.
 - **Voice or typing.** Speak in Chrome or Edge with live captions, or type in any desktop browser.
 - **A report with evidence.** Every score has feedback and quotes from your own answers, linked to the transcript.
+- **Forgot password:** a reset link by email that works once and expires after 30 minutes.
 - **Progress over time:** score trends per interview type, and what to work on next.
 - **Zero cost:** the free tier of the Gemini API and the speech features built into the browser.
 
@@ -106,12 +107,23 @@ Some engineering decisions:
 | Hosted | Frontend on Vercel, backend in a container, PostgreSQL 18 | See below |
 | Landing page only | No sign-in; the start buttons lead to this repository | Build with `VITE_LANDING_ONLY=true` |
 
+### Password reset emails
+
+Emails go through [Brevo](https://www.brevo.com)'s free tier (300 a day), over HTTPS because free hosts block the mail
+ports. Create an account, verify the address you send from, create an API key, then set on the backend:
+
+- `BREVO_API_KEY`: the key
+- `MAIL_FROM`: the verified address
+- `APP_BASE_URL`: the frontend's address, which the emailed link points to
+
+On your own computer you can set `MAIL_PROVIDER=log` instead: the link is printed to the backend's terminal and log.
+
 ### Hosting it
 
 1. **Database:** a PostgreSQL 18 database (the schema uses `uuidv7()`), for example on Neon.
 2. **Backend:** build [backend/Dockerfile](backend/Dockerfile) on a container host, with health check `/actuator/health`. Set
    `DB_URL` (with `?sslmode=require`), `DB_USERNAME`, `DB_PASSWORD`, `GEMINI_API_KEY`, and `ALLOWED_ORIGINS` and
-   `CORS_ALLOWED_ORIGINS` (both the frontend's address).
+   `CORS_ALLOWED_ORIGINS` (both the frontend's address), plus the three email settings above.
 3. **Frontend:** import the repository on Vercel with root directory `frontend` ([vercel.json](frontend/vercel.json)), and set
    `VITE_API_BASE_URL` to the backend's address before building.
 
@@ -199,6 +211,10 @@ important settings; [backend/.env.example](backend/.env.example) is the template
 | `GEMINI_PRIMARY_MODEL` | `gemini-3.5-flash-lite` | No | Model tried first |
 | `GEMINI_FALLBACK_MODEL` | `gemini-flash-lite-latest` | No | Tried when the first fails; empty means none |
 | `LLM_DAILY_REQUESTS` | `400` | No | Gemini requests per day for the whole app |
+| `BREVO_API_KEY` | empty | For password reset | Key of the email service |
+| `MAIL_FROM` | empty | For password reset | Sender address verified with Brevo |
+| `MAIL_PROVIDER` | `brevo` | No | `log` prints the email instead; refused in the prod profile |
+| `APP_BASE_URL` | `http://localhost:5173` | When hosted | Frontend address used in emailed links |
 | `ALLOWED_ORIGINS` | `http://localhost:5173` | No | Origins allowed to open the interview socket |
 | `LOG_FILE` | `logs/callcoach.log` | No | Log file, relative to `backend/` |
 | `COOKIE_SECURE` | `true` | No | Marks the session cookie `Secure` |
@@ -226,7 +242,7 @@ important settings; [backend/.env.example](backend/.env.example) is the template
 ## Security and privacy
 
 - **Sessions** are kept on the server, behind an HttpOnly, SameSite cookie. State-changing requests need a CSRF token.
-- **Rate limits** on sign-in (10 attempts a minute) and registration (5 an hour), and a daily AI request budget.
+- **Rate limits** on sign-in (10 attempts a minute) registration (5 an hour) and password reset (5 requests an hour, 3 emails an hour per account), and a daily AI request budget.
 - **Owner-only access:** another user's interview is answered as "not found".
 - **Content Security Policy:** the built pages load only the site's own files (plus `blob:` for the textures inside the 3D
   models).
@@ -235,6 +251,8 @@ important settings; [backend/.env.example](backend/.env.example) is the template
   send audio to the browser's maker.
 - **Your answers go to Google.** On the Gemini free tier, Google may use them to improve its products. Avoid sharing personal
   details.
+- **Password reset:** the link's token is stored only as a hash, the answer is the same whether or not an account exists,
+  and a reset signs the account out everywhere.
 - **Deletion:** you can delete a single interview, or your whole account.
 
 ## Troubleshooting
@@ -285,7 +303,7 @@ spikes/      early experiments, not part of the app
 
 ## Status and limits
 
-- It can be hosted, but email verification and password reset are not built yet.
+- It can be hosted, but email verification is not built yet.
 - Voice answers need Chrome or Edge, and phones are not supported. Interviews are in English.
 - The two interviewers differ in style: Priya is close to photorealistic, Alex is a stylised character.
 - The 3D models are about 3 MB (Alex) and 14 MB (Priya), so the first interview can take a moment to show them.

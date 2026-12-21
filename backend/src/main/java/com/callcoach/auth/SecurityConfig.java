@@ -76,7 +76,8 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(CorsPolicy.source(corsProperties)))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, AuthRateLimitFilter.CSRF_PATH).permitAll()
-                        .requestMatchers(HttpMethod.POST, AuthRateLimitFilter.LOGIN_PATH, AuthRateLimitFilter.REGISTER_PATH)
+                        .requestMatchers(HttpMethod.POST, AuthRateLimitFilter.LOGIN_PATH, AuthRateLimitFilter.REGISTER_PATH,
+                                AuthRateLimitFilter.FORGOT_PATH, AuthRateLimitFilter.RESET_PATH)
                         .permitAll()
                         .requestMatchers("/actuator/health", "/error").permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")

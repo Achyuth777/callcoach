@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+import com.callcoach.auth.reset.InvalidResetLinkException;
 import com.callcoach.common.ratelimit.RateLimitExceededException;
 import com.callcoach.evaluation.EvaluationNotFoundException;
 import com.callcoach.evaluation.EvaluationNotRetryableException;
@@ -69,6 +70,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, "Invalid request", "Request validation failed.");
         problem.setProperty("errors", List.of(Map.of("field", "password", "message", ex.getMessage())));
         return problem;
+    }
+
+    @ExceptionHandler(InvalidResetLinkException.class)
+    public ProblemDetail handleInvalidResetLink(InvalidResetLinkException ex) {
+        return problem(HttpStatus.BAD_REQUEST, "Link not valid",
+                "This reset link has expired or was already used. Ask for a new one.");
     }
 
     @ExceptionHandler(InvalidConsentVersionException.class)

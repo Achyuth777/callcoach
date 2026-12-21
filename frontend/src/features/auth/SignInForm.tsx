@@ -53,6 +53,9 @@ export function SignInForm() {
         error={errors.fields.email} />
       <TextField label="Password" type="password" autoComplete="current-password" required value={password}
         onChange={setPassword} error={errors.fields.password} />
+      <Link to="/forgot-password" className="-mt-3 self-end text-sm font-medium text-indigo-700 underline">
+        Forgot password?
+      </Link>
       <button
         type="submit"
         disabled={pending}

@@ -6,6 +6,6 @@ description: Warm and encouraging. Gives you time to think and helps you get bac
 # Browser voice names to try, best first. The browser uses the first one it has, else its default voice.
 voiceHints:
   - Microsoft Andrew Online (Natural) - English (United States)
-  - Google US English
   - Microsoft David - English (United States)
+  - Daniel
 avatarKey: alex

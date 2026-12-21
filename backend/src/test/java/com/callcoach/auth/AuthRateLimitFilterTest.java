@@ -15,9 +15,10 @@ class AuthRateLimitFilterTest {
     private static final int LOGINS = 3;
     private static final int REGISTRATIONS = 2;
     private static final int SESSIONS = 5;
+    private static final int RESETS = 4;
 
     private final AuthRateLimitFilter filter = new AuthRateLimitFilter(
-            new AuthProperties(LOGINS, REGISTRATIONS, SESSIONS), (request, response, handler, error) -> {
+            new AuthProperties(LOGINS, REGISTRATIONS, SESSIONS, RESETS), (request, response, handler, error) -> {
                 response.setStatus(429);
                 return new ModelAndView();
             });
@@ -30,6 +31,11 @@ class AuthRateLimitFilterTest {
     @Test
     void registrationWithoutASessionUsesTheRegistrationLimit() throws Exception {
         assertThat(allowed("POST", AuthRateLimitFilter.REGISTER_PATH, false)).isEqualTo(REGISTRATIONS);
+    }
+
+    @Test
+    void askingForResetLinksHasItsOwnLimit() throws Exception {
+        assertThat(allowed("POST", AuthRateLimitFilter.FORGOT_PATH, false)).isEqualTo(RESETS);
     }
 
     @Test

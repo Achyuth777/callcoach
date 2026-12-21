@@ -16,7 +16,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
- * Limits login and registration attempts, and new anonymous sessions, per client address. Runs inside the security filter chain only
+ * Limits login, registration and password reset attempts, and new anonymous sessions, per client address. Runs inside the security filter chain only
  * (it is deliberately not a Spring bean, so it is not also registered as a plain servlet filter).
  *
  * <p>The key is the TCP peer address. If the backend is ever put behind a reverse proxy, configure Spring's
@@ -27,10 +27,14 @@ class AuthRateLimitFilter extends OncePerRequestFilter {
     static final String LOGIN_PATH = "/api/v1/auth/login";
     static final String REGISTER_PATH = "/api/v1/auth/register";
     static final String CSRF_PATH = "/api/v1/auth/csrf";
+    static final String FORGOT_PATH = "/api/v1/auth/password/forgot";
+    static final String RESET_PATH = "/api/v1/auth/password/reset";
 
     private final TokenBucketRateLimiter loginLimiter;
     private final TokenBucketRateLimiter registerLimiter;
     private final TokenBucketRateLimiter sessionLimiter;
+    private final TokenBucketRateLimiter forgotLimiter;
+    private final TokenBucketRateLimiter resetLimiter;
     private final HandlerExceptionResolver exceptionResolver;
 
     AuthRateLimitFilter(AuthProperties properties, HandlerExceptionResolver exceptionResolver) {
@@ -38,6 +42,8 @@ class AuthRateLimitFilter extends OncePerRequestFilter {
         this.loginLimiter = new TokenBucketRateLimiter(properties.loginAttemptsPerMinute(), Duration.ofMinutes(1), clock);
         this.registerLimiter = new TokenBucketRateLimiter(properties.registrationsPerHour(), Duration.ofHours(1), clock);
         this.sessionLimiter = new TokenBucketRateLimiter(properties.newSessionsPerMinute(), Duration.ofMinutes(1), clock);
+        this.forgotLimiter = new TokenBucketRateLimiter(properties.resetRequestsPerHour(), Duration.ofHours(1), clock);
+        this.resetLimiter = new TokenBucketRateLimiter(properties.loginAttemptsPerMinute(), Duration.ofMinutes(1), clock);
         this.exceptionResolver = exceptionResolver;
     }
 
@@ -68,6 +74,12 @@ class AuthRateLimitFilter extends OncePerRequestFilter {
             }
             if (path.equals(REGISTER_PATH)) {
                 return registerLimiter;
+            }
+            if (path.equals(FORGOT_PATH)) {
+                return forgotLimiter;
+            }
+            if (path.equals(RESET_PATH)) {
+                return resetLimiter;
             }
         }
         boolean reading = "GET".equals(request.getMethod()) || "HEAD".equals(request.getMethod());
