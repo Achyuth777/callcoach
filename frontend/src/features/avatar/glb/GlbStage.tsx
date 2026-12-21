@@ -4,8 +4,8 @@ import { ACESFilmicToneMapping, SRGBColorSpace } from 'three'
 import { photo } from '../../landing/photos'
 import type { AvatarController } from '../avatarController'
 import { webglAvailable } from '../webgl'
-import { useVrm } from './useVrm'
-import { VrmAvatar } from './VrmAvatar'
+import { GlbAvatar } from './GlbAvatar'
+import { useGlb } from './useGlb'
 
 export interface AvatarStageProps {
   controller: AvatarController
@@ -52,8 +52,8 @@ function Portrait({ avatarKey }: { avatarKey: string }) {
   )
 }
 
-/** The interviewer in a video-call shot: a VRM model against a dark studio backdrop. */
-export default function VrmStage(props: AvatarStageProps) {
+/** The interviewer in a video-call shot: a GLB model against a dark studio backdrop. */
+export default function GlbStage(props: AvatarStageProps) {
   const [supported] = useState(webglAvailable)
   const { onUnavailable } = props
   useEffect(() => {
@@ -63,20 +63,20 @@ export default function VrmStage(props: AvatarStageProps) {
 }
 
 function Stage({ controller, avatarKey, label, onUnavailable, onFps }: AvatarStageProps) {
-  const model = useVrm(avatarKey)
+  const model = useGlb(avatarKey)
   return (
     <div role="img" aria-label={label} className="relative h-full w-full" style={BACKDROP}>
       <StageErrorBoundary onError={onUnavailable}>
         <Canvas
-          camera={{ position: [0, 1.4, 1.15], fov: 32, near: 0.1, far: 20 }}
+          camera={{ position: [0, 1.4, 1.15], fov: 31, near: 0.1, far: 20 }}
           dpr={[1, 1.75]}
           gl={{ antialias: true, alpha: true, powerPreference: 'low-power', toneMapping: ACESFilmicToneMapping, outputColorSpace: SRGBColorSpace }}
         >
           {/* Three points: a warm key, a cool rim from behind, and a soft fill. */}
-          <directionalLight position={[1, 1.8, 1.6]} color="#ffe3c2" intensity={2.1} />
-          <directionalLight position={[-1.4, 2, -1.2]} color="#9ec5ff" intensity={1.8} />
+          <directionalLight position={[1, 1.8, 1.6]} color="#ffe3c2" intensity={1.9} />
+          <directionalLight position={[-1.4, 2, -1.2]} color="#9ec5ff" intensity={1.6} />
           <hemisphereLight args={['#fff4e8', '#2a2f3a', 1]} />
-          {model.status === 'ready' && <VrmAvatar vrm={model.vrm} controller={controller} />}
+          {model.status === 'ready' && <GlbAvatar rig={model.rig} controller={controller} />}
           {onFps && <FpsMeter onFps={onFps} />}
         </Canvas>
       </StageErrorBoundary>

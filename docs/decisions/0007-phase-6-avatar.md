@@ -95,3 +95,9 @@ driving a licensed rigged GLB (D3). No such model exists yet:
 ## Consequences
 - Slice 6.2 draws the avatar (adds `three` and `@react-three/fiber`, loaded only in the room).
 - Slice 6.3 connects it to the room and measures the frame rate (target ≥ 30 fps on integrated graphics).
+
+## Amendment (2026-12-21): GLB interviewers
+The avatar is now a `.glb` model per persona, driven through ARKit and viseme morph targets and its own bones
+(`frontend/src/features/avatar/glb/`). It replaces the VRM models and `@pixiv/three-vrm`. The `AvatarController`
+contract is unchanged. The models are third-party, non-commercial files (`frontend/public/avatars/LICENSE.md`), so
+they must be replaced before any commercial use.
