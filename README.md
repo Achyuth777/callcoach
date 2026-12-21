@@ -191,13 +191,14 @@ Logs hold ids, counts and timings. CallCoach does not write answers, names, emai
 
 ## Tests
 
-225 backend tests (57 of them against a real PostgreSQL) and 188 frontend tests.
+225 backend tests (57 of them against a real PostgreSQL) and 204 frontend tests.
 
 | Command | Runs | Needs database |
 |---------|------|----------------|
 | `.\mvnw.cmd test` (in `backend/`) | Backend unit tests (`*Test`) | No |
 | `.\mvnw.cmd verify` (in `backend/`) | Unit + integration tests (`*IT`) | Yes |
 | `npm test` (in `frontend/`) | Frontend unit tests (Vitest) | No |
+| `npm run lint` (in `frontend/`) | Frontend linter (oxlint) | No |
 | `npm run build` (in `frontend/`) | Type check + production build | No |
 | `.\mvnw.cmd test "-Dtest=EvaluatorQualityCheck"` (in `backend/`) | Scores made-up interviews with real Gemini; uses the free quota | No |
 | `npm run api:types` (in `frontend/`) | Regenerates `src/api/generated/openapi.d.ts` from `contracts/openapi.json` (which `mvnw verify` rewrites) | No |
