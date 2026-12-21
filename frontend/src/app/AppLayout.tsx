@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Link, NavLink, Outlet } from 'react-router'
+import { Link, NavLink, Outlet, useMatch } from 'react-router'
 import { PhoneNotice } from '../components/PhoneNotice'
 import { SkipLink } from '../components/SkipLink'
 import { useAuth } from '../features/auth/useAuth'
@@ -15,6 +15,9 @@ export function AppLayout() {
   const [signOutFailed, setSignOutFailed] = useState(false)
   const main = useRef<HTMLElement>(null)
 
+  const live = useMatch('/interviews/:id/live')
+  const guest = state.status === 'signedIn' && state.user.guest
+
   async function handleSignOut() {
     setPending(true)
     setSignOutFailed(false)
@@ -25,6 +28,19 @@ export function AppLayout() {
     } finally {
       setPending(false)
     }
+  }
+
+  // The call has the whole screen: no navigation to wander off to, and its own dark top bar.
+  if (live) {
+    return (
+      <div className="studio studio-dark on-dark min-h-screen">
+        <SkipLink target={main} />
+        <PhoneNotice />
+        <main ref={main} tabIndex={-1} className="outline-none">
+          <Outlet context={{ guest }} />
+        </main>
+      </div>
+    )
   }
 
   return (
@@ -46,7 +62,7 @@ export function AppLayout() {
           </nav>
         </div>
       </header>
-      {state.status === 'signedIn' && state.user.guest && <GuestBanner />}
+      {guest && <GuestBanner />}
       <main ref={main} tabIndex={-1} className="mx-auto max-w-3xl p-6 outline-none">
         {signOutFailed && (
           <p role="alert" className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">

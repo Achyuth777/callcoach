@@ -1,23 +1,26 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Link, useOutletContext, useParams } from 'react-router'
 import { ApiError } from '../../api/client'
 import { useResource } from '../../api/useResource'
 import { ConfirmButton } from '../../components/ConfirmButton'
 import { Loading, PageError } from '../../components/LoadState'
 import { PageHeading } from '../../components/PageHeading'
+import { Wordmark } from '../../components/Wordmark'
 import { getInterview, type Interview } from '../interviews/interviewsApi'
 import { TYPE_LABELS } from '../interviews/labels'
 import type { LiveState, LiveTurn } from './liveState'
-import { AnswerArea, AnswerModeControls, MicNotice } from './AnswerArea'
-import { TimingPanel, TurnIndicator } from './RoomStatus'
+import { AnswerArea, AnswerModeControls, DoneButton, MicNotice } from './AnswerArea'
+import { AudioSettings } from './AudioSettings'
+import { TurnIndicator } from './RoomStatus'
 import { AvatarController } from '../avatar/avatarController'
 import { avatarPhase } from './avatarPhase'
 import { InterviewerPanel } from './InterviewerPanel'
 import type { EndReason } from './protocol'
+import { describeTurn } from './turnPhase'
 import { useLiveInterview } from './useLiveInterview'
 import { useSpokenAnswer } from './voice/useSpokenAnswer'
 import type { VoiceFailure } from './voice/interviewerVoice'
-import { pickVoice, reducesMotion, useEnglishVoices, useVoiceSettings, type VoiceSettings } from './voice/voiceSettings'
+import { pickVoice, reducesMotion, useEnglishVoices, useVoiceSettings } from './voice/voiceSettings'
 
 /** The live interview room: the interviewer speaks its questions; the candidate answers by voice or by typing. */
 export function InterviewRoomPage() {
@@ -61,7 +64,12 @@ function Room({ interview }: { interview: Interview }) {
   // A mic failure switches to typing; useSpokenAnswer keeps the mic closed while it has a failure.
   const spoken = useSpokenAnswer(speechChosen && yourTurn && !voiceBusy, voiceSettings.silenceMs, spokenAnswer)
   const answerMode = speechChosen && spoken.supported && spoken.failure === null ? 'speech' : 'typed'
+  // Set once the candidate switches between voice and typing: only then does the focus follow.
+  const [switched, setSwitched] = useState(false)
+  // What the app layout knows about who is in the call.
+  const guest = useOutletContext<{ guest?: boolean } | undefined>()?.guest ?? false
   const setAnswerMode = (mode: 'speech' | 'typed') => {
+    setSwitched(true)
     if (mode === 'speech') spoken.clearFailure()
     setVoiceSettings({ ...voiceSettings, answerMode: mode })
   }
@@ -69,10 +77,6 @@ function Room({ interview }: { interview: Interview }) {
     start(answerMode)
     heading.current?.focus() // the start button is about to disappear
   }
-  const voiceControls = (
-    <VoiceControls settings={voiceSettings} onChange={setVoiceSettings} voices={voices} chosen={voice}
-      unsupported={voiceFailure === 'unsupported'} />
-  )
   const interviewer = interview.persona.name
 
   // The avatar follows the interview: phase from the session and voice, nods while the candidate's words arrive.
@@ -91,64 +95,90 @@ function Room({ interview }: { interview: Interview }) {
     return <Ended reason={state.endedReason} interviewId={interview.id} />
   }
   const started = state.session !== null && state.session !== 'READY'
+  const [turnPhase] = describeTurn(state, interviewer, voiceBusy, voiceOn, answerMode, spoken.listening)
+  const talking = turnPhase === 'speaking' || (turnPhase === 'listening' && spoken.caption !== '')
   return (
-    <div className="flex flex-col gap-4">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <PageHeading ref={heading} title={`${TYPE_LABELS[interview.type]} interview`} tabTitle={`Interview room, ${TYPE_LABELS[interview.type]}`} />
-          <p className="text-sm text-slate-600">
-            with {interviewer} · {interview.targetRole} · {interview.durationMinutes} min
-          </p>
+    <div className="flex min-h-screen flex-col gap-4 p-3 sm:p-4 lg:h-screen lg:min-h-160">
+      <header className="flex flex-wrap items-center justify-between gap-3 rounded-[1.75rem] border border-white/10 bg-white/5 px-5 py-3">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <Wordmark onDark to="/interviews" />
+          <div>
+            <PageHeading ref={heading} title={`${TYPE_LABELS[interview.type]} interview`}
+              tabTitle={`Interview room, ${TYPE_LABELS[interview.type]}`} className="font-display text-lg font-medium" />
+            <p className="text-sm text-silver">
+              with {interviewer} · {interview.targetRole} · {interview.durationMinutes} min
+            </p>
+          </div>
         </div>
-        {started && <Clock seconds={state.remainingSeconds} />}
+        <div className="flex items-center gap-2">
+          {guest && <p className="rounded-full border border-vivid-amber/50 px-3 py-1.5 text-xs text-vivid-amber">Guest demo</p>}
+          {started && <Clock seconds={state.remainingSeconds} />}
+        </div>
       </header>
 
-      {voiceSettings.showAvatar && (
-        <InterviewerPanel controller={avatar} avatarKey={interview.persona.avatarKey} name={interviewer} />
-      )}
-      <ConnectionBanner state={state} interviewId={interview.id} />
-      {state.error && <ErrorBanner state={state} onRetry={retry} />}
-      {voiceFailure && <VoiceNotice failure={voiceFailure} onRetry={retryVoice} />}
-      {spoken.failure && spoken.failure !== 'unsupported' && <MicNotice failure={spoken.failure} />}
+      <div className="flex flex-1 flex-col gap-4 lg:grid lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_25rem]">
+        <div className="flex flex-col lg:min-h-0">
+          <InterviewerPanel controller={avatar} avatarKey={interview.persona.avatarKey} name={interviewer}
+            style={interview.persona.style} show={voiceSettings.showAvatar} phase={turnPhase}
+            waving={talking && !reduceMotion} micOpen={spoken.listening} typing={answerMode === 'typed'} />
+        </div>
 
-      {state.session === 'READY' && (
-        <section className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="font-semibold text-slate-900">Ready when you are</h2>
-          <p className="text-sm text-slate-700">
-            {interviewer} speaks the questions, which also appear as text. Answer out loud: your answer ends when
-            you pause, or when you click "I'm done". You can type instead at any time.
-          </p>
-          <p className="text-sm text-slate-600">
-            Starting counts towards today's interviews. Avoid sharing personal information in your answers.
-          </p>
-          {voiceControls}
-          <AnswerModeControls settings={voiceSettings} onChange={setVoiceSettings} speechSupported={spoken.supported} />
-          {!spoken.supported && <MicNotice failure="unsupported" />}
+        <div className="flex flex-col gap-3 rounded-[1.75rem] border border-white/10 bg-white/5 p-4 lg:min-h-0 lg:overflow-y-auto">
+          <ConnectionBanner state={state} interviewId={interview.id} />
+          {state.error && <ErrorBanner state={state} onRetry={retry} />}
+          {voiceFailure && <VoiceNotice failure={voiceFailure} onRetry={retryVoice} />}
+          {spoken.failure && spoken.failure !== 'unsupported' && <MicNotice failure={spoken.failure} />}
+
+          {state.session === 'READY' && (
+            <section className="flex flex-col gap-3">
+              <h2 className="font-display text-h6 font-semibold">Ready when you are</h2>
+              <p className="text-sm">
+                {interviewer} speaks the questions, which also appear as text. Answer out loud: your answer ends when
+                you pause, or when you click "I'm done". You can type instead at any time.
+              </p>
+              <p className="text-sm text-silver">
+                Starting counts towards today's interviews. Avoid sharing personal information in your answers.
+              </p>
+              <AnswerModeControls settings={voiceSettings} onChange={setVoiceSettings} speechSupported={spoken.supported} />
+              {!spoken.supported && <MicNotice failure="unsupported" />}
+            </section>
+          )}
+
+          {started && (
+            <>
+              {showCaptions ? (
+                <Conversation turns={state.turns} interviewer={interviewer} announce={!voiceOn} />
+              ) : (
+                <p className="rounded-2xl border border-white/10 bg-white/5 p-4 text-sm text-silver lg:flex-1">
+                  Captions are hidden. The full transcript is on the interview page afterwards.
+                </p>
+              )}
+              <TurnIndicator state={state} interviewer={interviewer} voiceBusy={voiceBusy} voiceOn={voiceOn}
+                mode={answerMode} micOpen={spoken.listening} />
+              <AnswerArea mode={answerMode} yourTurn={yourTurn} spoken={spoken} showCaption={showCaptions}
+                onTyped={answer} onModeChange={setAnswerMode} switched={switched} />
+            </>
+          )}
+        </div>
+      </div>
+
+      <div role="group" aria-label="Call controls"
+        className="sticky bottom-3 z-20 mx-auto flex w-fit max-w-full flex-wrap items-center justify-center gap-2 rounded-4xl border border-white/10 bg-ink p-2 shadow-[0_20px_50px_rgb(0_0_0/0.5)]">
+        {state.session === 'READY' && (
           <button type="button" onClick={begin} disabled={state.connection !== 'open'}
-            className="self-start rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60">
+            className="rounded-full bg-white px-7 py-3 text-sm font-semibold text-ink hover:bg-mist disabled:opacity-50">
             Start interview
           </button>
-        </section>
-      )}
-
-      {started && (
-        <>
-          {showCaptions ? (
-            <Conversation turns={state.turns} interviewer={interviewer} announce={!voiceOn} />
-          ) : (
-            <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600 shadow-sm">
-              Captions are hidden. The full transcript is on the interview page afterwards.
-            </p>
-          )}
-          <TurnIndicator state={state} interviewer={interviewer} voiceBusy={voiceBusy} voiceOn={voiceOn}
-            mode={answerMode} micOpen={spoken.listening} />
-          <AnswerArea mode={answerMode} yourTurn={yourTurn} spoken={spoken} showCaption={showCaptions}
-            onTyped={answer} onModeChange={setAnswerMode} />
-          <Controls state={state} onRepeat={repeat} onPause={pause} onResume={resume} onEnd={end} />
-          {voiceControls}
-          <TimingPanel timings={timings} />
-        </>
-      )}
+        )}
+        {started && answerMode === 'speech' && <DoneButton listening={spoken.listening} onClick={spoken.finish} autoFocus={switched} />}
+        {started && <Controls state={state} onRepeat={repeat} onPause={pause} onResume={resume} />}
+        <AudioSettings settings={voiceSettings} onChange={setVoiceSettings} voices={voices} chosen={voice}
+          unsupported={voiceFailure === 'unsupported'} speechSupported={spoken.supported} timings={timings} />
+        {started && (
+          <ConfirmButton tone="call" label="End interview" question="End the interview now?" confirmLabel="Yes, end it"
+            cancelLabel="Keep going" disabled={state.connection !== 'open'} onConfirm={end} />
+        )}
+      </div>
     </div>
   )
 }
@@ -173,14 +203,14 @@ function Conversation({ turns, interviewer, announce }: {
       <p aria-live="polite" className="sr-only" data-testid="announcer">
         {announce && finished ? `${interviewer}: ${finished.text}` : ''}
       </p>
-      <section ref={box} tabIndex={0} aria-label="Conversation" className="relative max-h-[50vh] overflow-y-auto rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <section ref={box} tabIndex={0} aria-label="Conversation" className="relative max-h-[50vh] min-h-40 overflow-y-auto scroll-smooth rounded-2xl p-1 lg:max-h-none lg:flex-1">
         <ol className="flex flex-col gap-3">
           {turns.map((turn) => (
             <li key={turn.turnId}
               className={turn.speaker === 'CANDIDATE'
-                ? 'self-end max-w-[85%] rounded-lg bg-indigo-50 px-3 py-2 text-sm text-slate-900'
-                : 'self-start max-w-[85%] rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-900'}>
-              <span className="block text-xs font-medium text-slate-600">{turn.speaker === 'CANDIDATE' ? 'You' : interviewer}</span>
+                ? 'self-end max-w-[85%] rounded-2xl rounded-tr-md bg-white px-4 py-3 text-sm text-ink'
+                : 'self-start max-w-[85%] rounded-2xl rounded-tl-md bg-white/10 px-4 py-3 text-sm text-white'}>
+              <span className="block text-xs font-medium opacity-70">{turn.speaker === 'CANDIDATE' ? 'You' : interviewer}</span>
               {turn.text}
               {turn.streaming && <span aria-hidden="true" className="ml-0.5 animate-pulse">▍</span>}
             </li>
@@ -196,77 +226,24 @@ interface ControlsProps {
   onRepeat: () => void
   onPause: () => void
   onResume: () => void
-  onEnd: () => void
 }
 
-function Controls({ state, onRepeat, onPause, onResume, onEnd }: ControlsProps) {
+function Controls({ state, onRepeat, onPause, onResume }: ControlsProps) {
   const open = state.connection === 'open'
   const hasQuestion = state.turns.some((t) => t.speaker === 'INTERVIEWER' && !t.streaming)
-  const button = 'rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50'
+  const button = 'rounded-full border border-white/25 bg-white/5 px-5 py-3 text-sm hover:bg-white/15 disabled:opacity-40'
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <button type="button" className={button} onClick={onRepeat}
-        disabled={!open || state.session !== 'LISTENING' || !hasQuestion}>Repeat question</button>
+    <>
       {state.session === 'PAUSED' ? (
         <button type="button" className={button} onClick={onResume} disabled={!open}>Resume</button>
       ) : (
         <button type="button" className={button} onClick={onPause}
           disabled={!open || (state.session !== 'LISTENING' && state.session !== 'INTERVIEWER_SPEAKING')}>Pause</button>
       )}
-      <ConfirmButton label="End interview" question="End the interview now?" confirmLabel="Yes, end it"
-        cancelLabel="Keep going" disabled={!open} onConfirm={onEnd} />
-    </div>
-  )
-}
-
-interface VoiceControlsProps {
-  settings: VoiceSettings
-  onChange: (next: VoiceSettings) => void
-  voices: SpeechSynthesisVoice[]
-  /** The voice in use when "Automatic" is selected. */
-  chosen: SpeechSynthesisVoice | null
-  unsupported: boolean
-}
-
-function VoiceControls({ settings, onChange, voices, chosen, unsupported }: VoiceControlsProps) {
-  return (
-    <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-slate-700">
-      <label className="flex min-h-6 items-center gap-2">
-        <input type="checkbox" checked={settings.enabled} disabled={unsupported}
-          onChange={(e) => onChange({ ...settings, enabled: e.target.checked })} />
-        Speak the interviewer's replies
-      </label>
-      {settings.enabled && !unsupported && (
-        <label className="flex min-h-6 items-center gap-2">
-          <input type="checkbox" checked={settings.showCaptions}
-            onChange={(e) => onChange({ ...settings, showCaptions: e.target.checked })} />
-          Show captions
-        </label>
-      )}
-      <label className="flex min-h-6 items-center gap-2">
-        <input type="checkbox" checked={settings.showAvatar}
-          onChange={(e) => onChange({ ...settings, showAvatar: e.target.checked })} />
-        Show the interviewer
-      </label>
-      {settings.showAvatar && (
-        <label className="flex min-h-6 items-center gap-2">
-          <input type="checkbox" checked={reducesMotion(settings)}
-            onChange={(e) => onChange({ ...settings, reduceMotion: e.target.checked })} />
-          Reduce motion
-        </label>
-      )}
-      {settings.enabled && !unsupported && voices.length > 0 && (
-        <label className="flex min-h-6 items-center gap-2">
-          Voice
-          <select value={settings.voiceURI ?? ''} onChange={(e) => onChange({ ...settings, voiceURI: e.target.value || null })}
-            className="max-w-xs rounded-md border border-slate-500 px-2 py-1 text-sm">
-            <option value="">Automatic{chosen ? ` (${chosen.name})` : ''}</option>
-            {voices.map((v) => <option key={v.voiceURI} value={v.voiceURI}>{v.name}</option>)}
-          </select>
-        </label>
-      )}
-    </div>
+      <button type="button" className={button} onClick={onRepeat}
+        disabled={!open || state.session !== 'LISTENING' || !hasQuestion}>Repeat question</button>
+    </>
   )
 }
 
@@ -278,11 +255,11 @@ const VOICE_NOTICES: Record<VoiceFailure, string> = {
 
 function VoiceNotice({ failure, onRetry }: { failure: VoiceFailure; onRetry: () => void }) {
   return (
-    <div role={failure === 'unsupported' ? 'note' : 'alert'} className="flex flex-wrap items-center gap-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+    <div role={failure === 'unsupported' ? 'note' : 'alert'} className="flex flex-wrap items-center gap-3 rounded-2xl border border-vivid-amber/40 bg-vivid-amber/10 px-4 py-3 text-sm text-amber-100">
       <span>{VOICE_NOTICES[failure]}</span>
       {failure !== 'unsupported' && (
         <button type="button" onClick={onRetry}
-          className="rounded-md border border-amber-300 px-3 py-1 text-sm font-medium hover:bg-amber-100">
+          className="rounded-full border border-vivid-amber/60 px-4 py-1.5 text-sm font-medium hover:bg-vivid-amber/20">
           Turn voice on
         </button>
       )}
@@ -300,9 +277,9 @@ const CONNECTION_MESSAGES = {
 
 function ConnectionBanner({ state, interviewId }: { state: LiveState; interviewId: string }) {
   if (state.connection === 'open') return null
-  if (state.connection === 'connecting') return <p className="text-sm text-slate-600">Connecting…</p>
+  if (state.connection === 'connecting') return <p className="text-sm text-silver">Connecting…</p>
   return (
-    <div role="alert" className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+    <div role="alert" className="rounded-2xl border border-vivid-amber/40 bg-vivid-amber/10 px-4 py-3 text-sm text-amber-100">
       {CONNECTION_MESSAGES[state.connection]}{' '}
       {(state.connection === 'closed' || state.connection === 'lost' || state.connection === 'replaced') && (
         <Link to={`/interviews/${interviewId}`} className="font-medium underline">Back to the interview</Link>
@@ -317,11 +294,11 @@ function ErrorBanner({ state, onRetry }: { state: LiveState; onRetry: () => void
   const error = state.error
   if (!error) return null
   return (
-    <div role="alert" className="flex flex-wrap items-center gap-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+    <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl border border-red-400/40 bg-red-500/15 px-4 py-3 text-sm text-red-100">
       <span>{error.message}</span>
       {state.canRetryReply && state.session === 'LISTENING' && (
         <button type="button" onClick={onRetry} disabled={state.connection !== 'open'}
-          className="rounded-md border border-red-300 px-3 py-1 text-sm font-medium hover:bg-red-100">Try again</button>
+          className="rounded-full border border-red-300/60 px-4 py-1.5 text-sm font-medium hover:bg-red-500/30">Try again</button>
       )}
     </div>
   )
@@ -331,7 +308,7 @@ function Clock({ seconds }: { seconds: number }) {
   const minutes = Math.floor(seconds / 60)
   const rest = String(seconds % 60).padStart(2, '0')
   return (
-    <p role="timer" className="rounded-md bg-slate-100 px-3 py-1.5 font-mono text-sm text-slate-800" aria-label={`${minutes} minutes ${rest} seconds left`}>
+    <p role="timer" className="rounded-full bg-white/10 px-4 py-2 text-sm whitespace-nowrap tabular-nums" aria-label={`${minutes} minutes ${rest} seconds left`}>
       {minutes}:{rest} left
     </p>
   )
@@ -347,24 +324,35 @@ const END_MESSAGES: Record<EndReason, string> = {
 
 function Ended({ reason, interviewId }: { reason: EndReason; interviewId: string }) {
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-      <PageHeading title="Interview finished" />
-      <p className="text-sm text-slate-700">{END_MESSAGES[reason]}</p>
+    <Card>
+      <PageHeading title="Interview finished" className="font-display text-h3 font-semibold" />
+      <p className="text-silver">{END_MESSAGES[reason]}</p>
       <Link to={`/interviews/${interviewId}/report`}
-        className="self-start rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">
+        className="rounded-full bg-white px-7 py-3 text-sm font-semibold text-ink hover:bg-mist">
         View your report
       </Link>
-    </section>
+    </Card>
   )
 }
 
 function Notice({ title, interviewId }: { title: string; interviewId: string | null }) {
   return (
-    <div className="flex flex-col gap-2">
-      <PageHeading title={title} />
-      <Link to={interviewId ? `/interviews/${interviewId}` : '/interviews'} className="text-sm font-medium text-indigo-700 underline">
+    <Card>
+      <PageHeading title={title} className="font-display text-h3 font-semibold" />
+      <Link to={interviewId ? `/interviews/${interviewId}` : '/interviews'} className="text-sm font-medium underline">
         {interviewId ? 'View the interview' : 'Back to your interviews'}
       </Link>
+    </Card>
+  )
+}
+
+/** A glass card in the middle of the dark screen, for before and after the call. */
+function Card({ children }: { children: ReactNode }) {
+  return (
+    <div className="grid min-h-screen place-items-center p-4">
+      <section className="hero-light w-full max-w-md rounded-[1.75rem] border border-white/10 p-px">
+        <div className="flex flex-col items-center gap-4 rounded-[1.7rem] bg-ink/80 p-8 text-center">{children}</div>
+      </section>
     </div>
   )
 }

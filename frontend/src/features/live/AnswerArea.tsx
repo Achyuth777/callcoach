@@ -14,33 +14,26 @@ export function AnswerArea(props: {
   showCaption: boolean
   onTyped: (text: string) => boolean
   onModeChange: (mode: 'speech' | 'typed') => void
+  /** The candidate just switched: the focus moves to the new way of answering. */
+  switched: boolean
 }) {
-  const { mode, yourTurn, spoken, showCaption, onTyped, onModeChange } = props
-  // Switching replaces the button that was just used: the focus moves to the new way of answering.
-  const [switched, setSwitched] = useState(false)
-  const change = (next: 'speech' | 'typed') => {
-    setSwitched(true)
-    onModeChange(next)
-  }
-  const link = 'py-0.5 text-sm font-medium text-indigo-700 underline disabled:opacity-50'
+  const { mode, yourTurn, spoken, showCaption, onTyped, onModeChange: change, switched } = props
+  const link = 'py-0.5 text-sm font-medium text-white underline disabled:opacity-50'
   if (mode === 'speech') {
     return (
       <section aria-label="Your answer" className="flex flex-col gap-3">
-        <div className="min-h-16 rounded-lg border border-dashed border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
-          <span className="block text-xs font-medium text-slate-600">
+        <div className="min-h-16 rounded-2xl rounded-tr-md bg-white px-4 py-3 text-sm text-ink">
+          <span className="block text-xs font-medium text-charcoal">
             {spoken.listening ? 'You (listening…)' : 'You'}
           </span>
           {showCaption && spoken.caption
             ? spoken.caption
-            : <span className="text-slate-600">{spoken.listening ? (spoken.caption ? 'Hearing you…' : 'Speak your answer.') : ' '}</span>}
+            : <span className="text-charcoal">{spoken.listening ? (spoken.caption ? 'Hearing you…' : 'Speak your answer.') : ' '}</span>}
         </div>
         {spoken.nothingHeard && (
-          <p role="alert" className="text-sm text-amber-800">I didn't catch anything. Speak your answer, or type it instead.</p>
+          <p role="alert" className="text-sm text-amber-200">I didn't catch anything. Speak your answer, or type it instead.</p>
         )}
-        <div className="flex flex-wrap items-center gap-4">
-          <DoneButton listening={spoken.listening} onClick={spoken.finish} autoFocus={switched} />
-          <button type="button" className={link} onClick={() => change('typed')}>Type instead</button>
-        </div>
+        <button type="button" className={`self-start ${link}`} onClick={() => change('typed')}>Type instead</button>
       </section>
     )
   }
@@ -56,13 +49,13 @@ export function AnswerArea(props: {
   )
 }
 
-/** Never really disabled between turns, so that the keyboard focus can stay on it for the whole interview. */
-function DoneButton({ listening, onClick, autoFocus }: { listening: boolean; onClick: () => void; autoFocus: boolean }) {
+/** The dock's main button while answering by voice. Never really disabled between turns, so that the keyboard focus can stay on it for the whole interview. */
+export function DoneButton({ listening, onClick, autoFocus }: { listening: boolean; onClick: () => void; autoFocus: boolean }) {
   const button = useRef<HTMLButtonElement>(null)
   useFocusOnMount(button, autoFocus)
   return (
     <button ref={button} type="button" aria-disabled={!listening} onClick={() => listening && onClick()}
-      className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 aria-disabled:cursor-default aria-disabled:opacity-60">
+      className="rounded-full bg-white px-7 py-3 text-sm font-semibold text-ink hover:bg-mist aria-disabled:cursor-default aria-disabled:opacity-50">
       I'm done
     </button>
   )
@@ -83,40 +76,43 @@ const MIC_NOTICES: Record<ListenFailure, string> = {
 }
 
 export function MicNotice({ failure }: { failure: ListenFailure }) {
-  return <p role={failure === 'unsupported' ? 'note' : 'alert'} className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">{MIC_NOTICES[failure]}</p>
+  return <p role={failure === 'unsupported' ? 'note' : 'alert'} className="rounded-2xl border border-vivid-amber/40 bg-vivid-amber/10 px-4 py-3 text-sm text-amber-100">{MIC_NOTICES[failure]}</p>
 }
 
-/** Choices made before starting: answer by voice or typing, and how long a pause ends a spoken answer. */
+/** Chosen before starting: answer by voice or by typing. */
 export function AnswerModeControls({ settings, onChange, speechSupported }: {
   settings: VoiceSettings
   onChange: (next: VoiceSettings) => void
   speechSupported: boolean
 }) {
+  const pill = 'flex min-h-6 items-center gap-2 rounded-full border border-white/25 bg-white/5 px-4 py-2'
   return (
-    <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-slate-700">
-      <div role="radiogroup" aria-labelledby="answer-mode-label" className="flex items-center gap-3">
-        <span id="answer-mode-label">Answer by</span>
-        <label className="flex min-h-6 items-center gap-1">
-          <input type="radio" name="answer-mode" checked={settings.answerMode === 'speech' && speechSupported}
-            disabled={!speechSupported} onChange={() => onChange({ ...settings, answerMode: 'speech' })} />
-          Speaking
-        </label>
-        <label className="flex min-h-6 items-center gap-1">
-          <input type="radio" name="answer-mode" checked={settings.answerMode === 'typed' || !speechSupported}
-            onChange={() => onChange({ ...settings, answerMode: 'typed' })} />
-          Typing
-        </label>
-      </div>
-      {settings.answerMode === 'speech' && speechSupported && (
-        <label className="flex min-h-6 items-center gap-2">
-          Pause that ends your answer
-          <select value={settings.silenceMs} onChange={(e) => onChange({ ...settings, silenceMs: Number(e.target.value) })}
-            className="rounded-md border border-slate-500 px-2 py-1 text-sm">
-            {SILENCE_CHOICES_MS.map((ms) => <option key={ms} value={ms}>{ms / 1000} s</option>)}
-          </select>
-        </label>
-      )}
+    <div role="radiogroup" aria-labelledby="answer-mode-label" className="flex flex-wrap items-center gap-2 text-sm">
+      <span id="answer-mode-label">Answer by</span>
+      <label className={pill}>
+        <input type="radio" name="answer-mode" checked={settings.answerMode === 'speech' && speechSupported}
+          disabled={!speechSupported} onChange={() => onChange({ ...settings, answerMode: 'speech' })} />
+        Speaking
+      </label>
+      <label className={pill}>
+        <input type="radio" name="answer-mode" checked={settings.answerMode === 'typed' || !speechSupported}
+          onChange={() => onChange({ ...settings, answerMode: 'typed' })} />
+        Typing
+      </label>
     </div>
+  )
+}
+
+/** How long a pause ends a spoken answer (FR-21). */
+export function PauseSetting({ settings, onChange }: { settings: VoiceSettings; onChange: (next: VoiceSettings) => void }) {
+  return (
+    <label className="flex min-h-6 items-center justify-between gap-2">
+      Pause that ends your answer
+      <select value={settings.silenceMs} onChange={(e) => onChange({ ...settings, silenceMs: Number(e.target.value) })}
+        className="rounded-lg border border-white/30 bg-ink px-2 py-1 text-sm">
+        {SILENCE_CHOICES_MS.map((ms) => <option key={ms} value={ms}>{ms / 1000} s</option>)}
+      </select>
+    </label>
   )
 }
 
@@ -145,15 +141,15 @@ function AnswerForm({ enabled, onSubmit, autoFocus }: {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-2">
-      <label htmlFor="answer" className="text-sm font-medium text-slate-900">Your answer</label>
+      <label htmlFor="answer" className="text-sm font-medium text-white">Your answer</label>
       {/* Read-only rather than disabled: the focus stays here between turns. */}
       <textarea ref={box} id="answer" aria-describedby="answer-hint" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKeyDown}
         maxLength={MAX_ANSWER_CHARS} rows={4} readOnly={!enabled}
-        className="rounded-md border border-slate-500 bg-white px-3 py-2 text-sm read-only:bg-slate-100" />
-      <div className="flex items-center justify-between text-xs text-slate-600">
+        className="rounded-2xl border border-white/30 bg-white/10 px-4 py-3 text-sm text-white read-only:border-white/15 read-only:bg-white/5" />
+      <div className="flex items-center justify-between gap-2 text-xs text-silver">
         <span id="answer-hint">Ctrl+Enter to send · {text.length}/{MAX_ANSWER_CHARS}</span>
         <button type="submit" disabled={!enabled || !trimmed}
-          className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60">
+          className="rounded-full bg-white px-5 py-2.5 text-sm font-semibold whitespace-nowrap text-ink hover:bg-mist disabled:opacity-50">
           Send answer
         </button>
       </div>
