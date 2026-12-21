@@ -35,6 +35,17 @@ class NeonDatabaseUrlTest {
     }
 
     @Test
+    void surroundingQuotesAreIgnored() {
+        assertThat(NeonDatabaseUrl.settings("'" + NEON + "'")).isEqualTo(NeonDatabaseUrl.settings(NEON));
+    }
+
+    @Test
+    void anUnreadableValueIsNotRepeatedEither() {
+        assertThatThrownBy(() -> NeonDatabaseUrl.settings("psql 'postgresql://a:secret@h/d'"))
+                .isInstanceOf(IllegalStateException.class).hasNoCause().hasMessageNotContaining("secret");
+    }
+
+    @Test
     void aBadValueFailsWithoutRepeatingIt() {
         assertThatThrownBy(() -> process(new MockEnvironment().withProperty("DATABASE_URL", "mysql://a:secret@h/d")))
                 .isInstanceOf(IllegalStateException.class).hasMessageNotContaining("secret");

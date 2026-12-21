@@ -1,6 +1,7 @@
 package com.callcoach.common.config;
 
 import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.Map;
 
 import org.springframework.boot.EnvironmentPostProcessor;
@@ -26,12 +27,17 @@ public class NeonDatabaseUrl implements EnvironmentPostProcessor, Ordered {
     }
 
     static Map<String, Object> settings(String connectionString) {
-        URI uri = URI.create(connectionString.strip());
+        URI uri;
+        try {
+            // Hosting dashboards keep the quotes that surround a value in a .env file.
+            uri = new URI(connectionString.strip().replaceAll("^[\"']|[\"']$", ""));
+        } catch (URISyntaxException e) {
+            throw invalid(); // without the cause: its message repeats the value, password included
+        }
         String userInfo = uri.getUserInfo();
         if (uri.getScheme() == null || !uri.getScheme().startsWith("postgres") || userInfo == null
                 || !userInfo.contains(":")) {
-            // Never echo the value: it holds the password.
-            throw new IllegalStateException("DATABASE_URL must look like postgresql://user:password@host/database");
+            throw invalid();
         }
         String[] user = userInfo.split(":", 2);
         String port = uri.getPort() < 0 ? "" : ":" + uri.getPort();
@@ -42,6 +48,11 @@ public class NeonDatabaseUrl implements EnvironmentPostProcessor, Ordered {
                 "DB_URL", "jdbc:postgresql://" + uri.getHost() + port + uri.getRawPath() + query,
                 "DB_USERNAME", user[0],
                 "DB_PASSWORD", user[1]);
+    }
+
+    /** Never echoes the value: it holds the password. */
+    private static IllegalStateException invalid() {
+        return new IllegalStateException("DATABASE_URL must look like postgresql://user:password@host/database");
     }
 
     /** After the configuration files (backend/.env included) have been read. */
