@@ -7,7 +7,7 @@ import { accessibilityProblems } from '../test/axe'
 import { csrfRoute, fakeBackend, problem } from '../test/fakeBackend'
 import { AppRoutes } from './AppRoutes'
 
-const user = { id: 'u1', email: 'a@example.com', displayName: 'Asha', consentRequired: false, admin: false }
+const user = { id: 'u1', email: 'a@example.com', displayName: 'Asha', consentRequired: false, emailVerificationRequired: false, admin: false }
 const emptyList = { items: [], page: 0, size: 10, totalItems: 0, totalPages: 0 }
 
 const signedOut = () => problem(401, 'Not signed in', 'Sign in first.')
@@ -61,7 +61,7 @@ describe('accessibility of the app shell', () => {
     expect(screen.getByRole('main')).toHaveFocus()
   })
 
-  it.each(['/', '/login', '/register', '/forgot-password', '/reset-password'])('has no WCAG problems that axe can find on %s for visitors', async (path) => {
+  it.each(['/', '/login', '/register', '/forgot-password', '/reset-password', '/verify-email'])('has no WCAG problems that axe can find on %s for visitors', async (path) => {
     open(path, signedOut)
     await screen.findByRole('heading', { level: 1 })
     expect(await accessibilityProblems()).toEqual([])

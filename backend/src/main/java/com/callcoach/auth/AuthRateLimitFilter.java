@@ -29,6 +29,7 @@ class AuthRateLimitFilter extends OncePerRequestFilter {
     static final String CSRF_PATH = "/api/v1/auth/csrf";
     static final String FORGOT_PATH = "/api/v1/auth/password/forgot";
     static final String RESET_PATH = "/api/v1/auth/password/reset";
+    static final String VERIFY_PATH = "/api/v1/auth/email/verify";
 
     private final TokenBucketRateLimiter loginLimiter;
     private final TokenBucketRateLimiter registerLimiter;
@@ -78,7 +79,7 @@ class AuthRateLimitFilter extends OncePerRequestFilter {
             if (path.equals(FORGOT_PATH)) {
                 return forgotLimiter;
             }
-            if (path.equals(RESET_PATH)) {
+            if (path.equals(RESET_PATH) || path.equals(VERIFY_PATH)) {
                 return resetLimiter;
             }
         }

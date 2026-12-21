@@ -7,7 +7,7 @@ import { csrfRoute, fakeBackend, noContent, problem } from '../../test/fakeBacke
 import { AuthProvider } from './AuthContext'
 import { CONSENT_VERSION } from './consentText'
 
-const asha = { id: 'u1', email: 'asha@example.com', displayName: 'Asha', consentRequired: false, admin: false }
+const asha = { id: 'u1', email: 'asha@example.com', displayName: 'Asha', consentRequired: false, emailVerificationRequired: false, admin: false }
 
 function CurrentPath() {
   const { pathname, search } = useLocation()

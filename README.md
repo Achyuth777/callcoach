@@ -34,6 +34,7 @@ what to improve.**
 - **A 3D interviewer** with lip sync, blinking, nods and posture that follow the conversation, and a reduced-motion setting.
 - **Voice or typing.** Speak in Chrome or Edge with live captions, or type in any desktop browser.
 - **A report with evidence.** Every score has feedback and quotes from your own answers, linked to the transcript.
+- **Email verification:** new accounts confirm their address before interviews (on in hosted deployments).
 - **Forgot password:** a reset link by email that works once and expires after 30 minutes.
 - **Progress over time:** score trends per interview type, and what to work on next.
 - **Zero cost:** the free tier of the Gemini API and the speech features built into the browser.
@@ -107,7 +108,7 @@ Some engineering decisions:
 | Hosted | Frontend on Vercel, backend in a container, PostgreSQL 18 | See below |
 | Landing page only | No sign-in; the start buttons lead to this repository | Build with `VITE_LANDING_ONLY=true` |
 
-### Password reset emails
+### Password reset and verification emails
 
 Emails go through [Brevo](https://www.brevo.com)'s free tier (300 a day), over HTTPS because free hosts block the mail
 ports. Create an account, verify the address you send from, create an API key, then set on the backend:
@@ -214,6 +215,7 @@ important settings; [backend/.env.example](backend/.env.example) is the template
 | `BREVO_API_KEY` | empty | For password reset | Key of the email service |
 | `MAIL_FROM` | empty | For password reset | Sender address verified with Brevo |
 | `MAIL_PROVIDER` | `brevo` | No | `log` prints the email instead; refused in the prod profile |
+| `REQUIRE_EMAIL_VERIFICATION` | `false`, `true` in prod | No | Unconfirmed accounts cannot start interviews |
 | `APP_BASE_URL` | `http://localhost:5173` | When hosted | Frontend address used in emailed links |
 | `ALLOWED_ORIGINS` | `http://localhost:5173` | No | Origins allowed to open the interview socket |
 | `LOG_FILE` | `logs/callcoach.log` | No | Log file, relative to `backend/` |
@@ -303,7 +305,7 @@ spikes/      early experiments, not part of the app
 
 ## Status and limits
 
-- It can be hosted, but email verification is not built yet.
+- It can be hosted.
 - Voice answers need Chrome or Edge, and phones are not supported. Interviews are in English.
 - The two interviewers differ in style: Priya is close to photorealistic, Alex is a stylised character.
 - The 3D models are about 3 MB (Alex) and 14 MB (Priya), so the first interview can take a moment to show them.

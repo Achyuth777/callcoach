@@ -17,7 +17,7 @@ function open(admin: boolean) {
   })
   render(
     <AuthContext value={{} as AuthValue}>
-      <AccountPage user={{ id: 'u1', email: 'asha@example.com', displayName: 'Asha', consentRequired: false, admin }} />
+      <AccountPage user={{ id: 'u1', email: 'asha@example.com', displayName: 'Asha', consentRequired: false, emailVerificationRequired: false, admin }} />
     </AuthContext>,
   )
   return backend

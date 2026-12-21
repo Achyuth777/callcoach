@@ -8,6 +8,7 @@ import { RegisterForm } from '../features/auth/RegisterForm'
 import { ResetPasswordForm } from '../features/auth/ResetPasswordForm'
 import { SignInForm } from '../features/auth/SignInForm'
 import { useAuth } from '../features/auth/useAuth'
+import { VerifyEmailPage } from '../features/auth/VerifyEmailPage'
 import { HistoryPage } from '../features/history/HistoryPage'
 import { InterviewPage } from '../features/interviews/InterviewPage'
 import { LandingPage } from '../features/landing/LandingPage'
@@ -36,6 +37,7 @@ export function AppRoutes() {
         <Route path="forgot-password" element={<AuthShell aside><ForgotPasswordForm /></AuthShell>} />
       </Route>
       <Route path="reset-password" element={<AuthShell aside><ResetPasswordForm /></AuthShell>} />
+      <Route path="verify-email" element={<AuthShell aside><VerifyEmailPage /></AuthShell>} />
       <Route element={<RequireAuth />}>
         <Route element={<AppLayout />}>
           <Route path="interviews" element={<HistoryPage />} />
