@@ -6,7 +6,10 @@ This document is the contract for Phase 4: the server's `SessionStateMachine` im
 
 ## 1. Handshake
 
-- Same session cookie as the REST API; `Origin` must be an allowed origin (dev: `http://localhost:5173`).
+- Signed in by the session cookie of the REST API, or, when the page reaches REST through its own origin, by a
+  one-time ticket: `POST /api/v1/interviews/{id}/live-ticket` returns `{"ticket"}`, sent as `?ticket=`. It works once, for
+  that interview, within 30 seconds, and ends with the sign-in.
+- `Origin` must be an allowed origin (dev: `http://localhost:5173`).
 - The user owns the interview (otherwise the upgrade is refused with 404, like REST).
 - The interview is `CREATED` (new session) or `IN_PROGRESS` with a live server-side session (resume).
   Anything else: refused with 409.

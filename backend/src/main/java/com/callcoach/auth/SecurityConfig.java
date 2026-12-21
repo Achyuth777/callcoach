@@ -81,6 +81,8 @@ public class SecurityConfig {
                                 AuthRateLimitFilter.VERIFY_PATH)
                         .permitAll()
                         .requestMatchers("/actuator/health", "/error").permitAll()
+                        // The handshake interceptor requires a session or a one-time ticket.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/interviews/*/live").permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .csrf(csrf -> csrf.csrfTokenRepository(csrfTokenRepository))

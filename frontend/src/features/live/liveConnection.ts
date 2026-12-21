@@ -1,4 +1,5 @@
-import { API_BASE_URL } from '../../api/baseUrl'
+import { LIVE_BASE_URL } from '../../api/baseUrl'
+import { api } from '../../api/client'
 import { parseServerMessage, type ClientMessage, type ServerMessage } from './protocol'
 
 export type ConnectionStatus = 'connecting' | 'open' | 'reconnecting' | 'closed' | 'replaced' | 'signedOut' | 'lost'
@@ -19,8 +20,15 @@ const CLOSE_SIGNED_OUT = 4002
 export function liveUrl(interviewId: string, location: Location = window.location): string {
   const scheme = location.protocol === 'https:' ? 'wss' : 'ws'
   // https -> wss, http -> ws
-  const origin = API_BASE_URL ? API_BASE_URL.replace(/^http/, 'ws') : `${scheme}://${location.host}`
+  const origin = LIVE_BASE_URL ? LIVE_BASE_URL.replace(/^http/, 'ws') : `${scheme}://${location.host}`
   return `${origin}/api/v1/interviews/${encodeURIComponent(interviewId)}/live`
+}
+
+/** The socket URL with a new one-time ticket, which signs the socket in where the session cookie cannot. */
+export async function ticketedUrl(interviewId: string): Promise<string> {
+  const { ticket } = await api<{ ticket: string }>(`/interviews/${encodeURIComponent(interviewId)}/live-ticket`,
+    { method: 'POST' })
+  return `${liveUrl(interviewId)}?ticket=${encodeURIComponent(ticket)}`
 }
 
 /**
@@ -35,10 +43,12 @@ export class LiveConnection {
   private attempt = 0
   private stopped = false
   private ended = false
-  private readonly url: string
+  private asking = 0
+  private readonly url: string | (() => Promise<string>)
   private readonly handlers: ConnectionHandlers
 
-  constructor(url: string, handlers: ConnectionHandlers) {
+  /** @param url fixed, or asked for again before every connect. */
+  constructor(url: string | (() => Promise<string>), handlers: ConnectionHandlers) {
     this.url = url
     this.handlers = handlers
   }
@@ -70,7 +80,23 @@ export class LiveConnection {
   }
 
   private connect(): void {
-    const socket = new WebSocket(this.url)
+    if (typeof this.url === 'string') {
+      this.openSocket(this.url)
+      return
+    }
+    const attempt = ++this.asking
+    this.url().then(
+      (url) => {
+        if (!this.stopped && attempt === this.asking) this.openSocket(url)
+      },
+      () => {
+        if (!this.stopped && attempt === this.asking) this.retry()
+      },
+    )
+  }
+
+  private openSocket(url: string): void {
+    const socket = new WebSocket(url)
     this.socket = socket
     socket.onopen = () => {
       this.attempt = 0
@@ -101,14 +127,18 @@ export class LiveConnection {
         this.handlers.onStatus('signedOut')
         return
       }
-      this.droppedAt ??= Date.now()
-      if (Date.now() - this.droppedAt >= RESUME_WINDOW_MS) {
-        this.handlers.onStatus('lost')
-        return
-      }
-      this.handlers.onStatus('reconnecting')
-      const delay = Math.min(10_000, 1_000 * 2 ** this.attempt++)
-      this.retryTimer = setTimeout(() => this.connect(), delay)
+      this.retry()
     }
+  }
+
+  private retry(): void {
+    this.droppedAt ??= Date.now()
+    if (Date.now() - this.droppedAt >= RESUME_WINDOW_MS) {
+      this.handlers.onStatus('lost')
+      return
+    }
+    this.handlers.onStatus('reconnecting')
+    const delay = Math.min(10_000, 1_000 * 2 ** this.attempt++)
+    this.retryTimer = setTimeout(() => this.connect(), delay)
   }
 }

@@ -126,11 +126,12 @@ On your own computer you can set `MAIL_PROVIDER=log` instead: the link is printe
    `DB_URL` (with `?sslmode=require`), `DB_USERNAME`, `DB_PASSWORD`, `GEMINI_API_KEY`, and `ALLOWED_ORIGINS` and
    `CORS_ALLOWED_ORIGINS` (both the frontend's address), plus the three email settings above.
 3. **Frontend:** import the repository on Vercel with root directory `frontend` ([vercel.json](frontend/vercel.json)), and set
-   `VITE_API_BASE_URL` to the backend's address before building.
+   `VITE_API_BASE_URL` to the backend's address before building (used for the live socket).
 
-If frontend and backend are on different sites (for example `vercel.app` and `onrender.com`), also set
-`COOKIE_SAME_SITE=none`. Browsers that block third-party cookies, such as Safari, then cannot sign in: use one domain for both
-(`app.example.com` and `api.example.com`) to avoid that.
+When frontend and backend are on different sites (for example `vercel.app` and `onrender.com`), browsers on iPhones,
+Safari and others block the backend's cookie. [vercel.json](frontend/vercel.json) therefore forwards `/api` through the
+frontend's own address (change the backend address there for your own copy). The live interview's WebSocket still goes
+straight to the backend, signed in with a one-time ticket.
 
 ## Getting started (Windows)
 

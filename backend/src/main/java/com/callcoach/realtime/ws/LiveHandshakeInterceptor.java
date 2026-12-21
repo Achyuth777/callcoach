@@ -1,6 +1,5 @@
 package com.callcoach.realtime.ws;
 
-import java.security.Principal;
 import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Matcher;
@@ -28,8 +27,8 @@ import com.callcoach.realtime.session.SessionSpec;
 import jakarta.servlet.http.HttpSession;
 
 /**
- * Handshake checks (contracts/realtime-protocol.md §1). Spring Security has already required a signed-in session,
- * and the allowed-origins check runs first. Here: the interview must be the caller's (404 otherwise, like REST),
+ * Handshake checks (contracts/realtime-protocol.md §1). The allowed-origins check runs first. Here: the caller must
+ * be signed in (session cookie or one-time ticket), the interview must be the caller's (404 otherwise, like REST),
  * startable or resumable (409), and the server must have room for a new session (503).
  */
 @Component
@@ -43,8 +42,11 @@ class LiveHandshakeInterceptor implements HandshakeInterceptor {
     private final InterviewService interviews;
     private final PersonaCatalog personas;
     private final SessionRegistry registry;
+    private final SocketTickets tickets;
 
-    LiveHandshakeInterceptor(InterviewService interviews, PersonaCatalog personas, SessionRegistry registry) {
+    LiveHandshakeInterceptor(InterviewService interviews, PersonaCatalog personas, SessionRegistry registry,
+                             SocketTickets tickets) {
+        this.tickets = tickets;
         this.interviews = interviews;
         this.personas = personas;
         this.registry = registry;
@@ -53,17 +55,33 @@ class LiveHandshakeInterceptor implements HandshakeInterceptor {
     @Override
     public boolean beforeHandshake(ServerHttpRequest request, ServerHttpResponse response, WebSocketHandler handler,
                                    Map<String, Object> attributes) {
-        Principal principal = request.getPrincipal();
-        if (!(principal instanceof Authentication auth) || !(auth.getPrincipal() instanceof AuthUser user)) {
+        UUID interviewId = interviewId(request);
+        // A cookie session when the socket is on the page's own origin, else a one-time ticket.
+        UUID userId = null;
+        String httpSessionId = null;
+        if (request.getPrincipal() instanceof Authentication auth && auth.getPrincipal() instanceof AuthUser user) {
+            userId = user.id();
+            if (request instanceof ServletServerHttpRequest servlet) {
+                HttpSession session = servlet.getServletRequest().getSession(false);
+                httpSessionId = session == null ? null : session.getId();
+            }
+        } else if (interviewId != null && request instanceof ServletServerHttpRequest servlet) {
+            SocketTickets.Ticket ticket =
+                    tickets.redeem(servlet.getServletRequest().getParameter("ticket"), interviewId).orElse(null);
+            if (ticket != null) {
+                userId = ticket.userId();
+                httpSessionId = ticket.httpSessionId();
+            }
+        }
+        if (userId == null) {
             return refuse(response, HttpStatus.UNAUTHORIZED);
         }
-        UUID interviewId = interviewId(request);
         if (interviewId == null) {
             return refuse(response, HttpStatus.NOT_FOUND);
         }
         Interview interview;
         try {
-            interview = interviews.get(user.id(), interviewId);
+            interview = interviews.get(userId, interviewId);
         } catch (InterviewNotFoundException e) {
             return refuse(response, HttpStatus.NOT_FOUND);
         }
@@ -74,16 +92,13 @@ class LiveHandshakeInterceptor implements HandshakeInterceptor {
         if (!(startable || resumable) || persona == null) {
             return refuse(response, HttpStatus.CONFLICT);
         }
-        if (!registry.canOpen(user.id(), interviewId)) {
+        if (!registry.canOpen(userId, interviewId)) {
             return refuse(response, HttpStatus.SERVICE_UNAVAILABLE);
         }
-        attributes.put(SPEC, new SessionSpec(interviewId, user.id(), interview.getType(), interview.getTargetRole(),
+        attributes.put(SPEC, new SessionSpec(interviewId, userId, interview.getType(), interview.getTargetRole(),
                 interview.getSeniority(), interview.getDifficulty(), interview.getPlannedDurationMinutes(), persona));
-        if (request instanceof ServletServerHttpRequest servlet) {
-            HttpSession session = servlet.getServletRequest().getSession(false);
-            if (session != null) {
-                attributes.put(HTTP_SESSION, session.getId());
-            }
+        if (httpSessionId != null) {
+            attributes.put(HTTP_SESSION, httpSessionId);
         }
         return true;
     }
