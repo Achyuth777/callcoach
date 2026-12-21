@@ -41,6 +41,9 @@ public class User {
     @Column(name = "consented_at")
     private Instant consentedAt;
 
+    @Column(name = "email_verified_at")
+    private Instant emailVerifiedAt;
+
     @Column(name = "daily_interview_limit", nullable = false)
     private int dailyInterviewLimit = 3;
 
@@ -78,6 +81,16 @@ public class User {
 
     public void changePasswordHash(String newHash) {
         this.passwordHash = newHash;
+    }
+
+    public void verifyEmail(Instant at) {
+        if (emailVerifiedAt == null) {
+            emailVerifiedAt = at;
+        }
+    }
+
+    public boolean isEmailVerified() {
+        return emailVerifiedAt != null;
     }
 
     public boolean hasConsentedTo(String version) {

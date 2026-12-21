@@ -6,6 +6,7 @@ export type Me = {
   email: string
   displayName: string
   consentRequired: boolean
+  emailVerificationRequired: boolean
   admin: boolean
 }
 
@@ -44,6 +45,14 @@ export async function requestPasswordReset(email: string): Promise<void> {
 export async function resetPassword(token: string, password: string): Promise<void> {
   await api('/auth/password/reset', { method: 'POST', body: { token, password } })
   resetCsrf() // every session of the account is gone, perhaps this browser's too
+}
+
+export async function resendVerificationEmail(): Promise<void> {
+  await api('/me/verification-email', { method: 'POST' })
+}
+
+export async function verifyEmail(token: string): Promise<void> {
+  await api('/auth/email/verify', { method: 'POST', body: { token } })
 }
 
 export async function acceptConsent(consentVersion: string): Promise<void> {

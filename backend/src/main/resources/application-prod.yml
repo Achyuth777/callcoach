@@ -1,4 +1,8 @@
 # Hosted deployment: SPRING_PROFILES_ACTIVE=prod. TLS ends at the host's proxy. Secrets come from the environment.
+callcoach:
+  email-verification:
+    required: ${REQUIRE_EMAIL_VERIFICATION:true}
+
 spring:
   datasource:
     hikari:

@@ -33,7 +33,7 @@ import com.callcoach.email.EmailSender;
 
 /** Forgot password against the real database; emails are caught instead of sent. */
 @SpringBootTest(properties = {
-        "callcoach.password-reset.app-url=https://app.example.test/",
+        "callcoach.links.app-url=https://app.example.test/",
         "callcoach.auth.reset-requests-per-hour=1000",
         "callcoach.auth.registrations-per-hour=1000",
         "callcoach.auth.new-sessions-per-minute=1000",
@@ -67,6 +67,7 @@ class PasswordResetIT {
         email = UUID.randomUUID() + DOMAIN;
         send("register", "{\"email\":\"%s\",\"password\":\"%s\",\"displayName\":\"Asha\"}".formatted(email, OLD))
                 .andExpect(status().isCreated());
+        assertThat(OUTBOX.poll(5, TimeUnit.SECONDS)).as("the verification email").isNotNull();
     }
 
     @AfterEach

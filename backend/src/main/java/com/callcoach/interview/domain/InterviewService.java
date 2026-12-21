@@ -71,6 +71,9 @@ public class InterviewService {
             throw new UnknownPersonaException();
         }
         User user = users.findByIdForUpdate(userId).orElseThrow(UserNotFoundException::new);
+        if (userService.emailVerificationRequired(user)) {
+            throw new EmailNotVerifiedException();
+        }
         if (userService.consentRequired(user)) {
             throw new ConsentRequiredException();
         }
@@ -90,6 +93,9 @@ public class InterviewService {
     @Transactional
     public Interview start(UUID userId, UUID interviewId, String promptVersion, String llmModel) {
         User user = users.findByIdForUpdate(userId).orElseThrow(UserNotFoundException::new);
+        if (userService.emailVerificationRequired(user)) {
+            throw new EmailNotVerifiedException();
+        }
         if (userService.consentRequired(user)) {
             throw new ConsentRequiredException();
         }

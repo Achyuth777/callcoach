@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.callcoach.auth.AuthUser;
+import com.callcoach.auth.verify.EmailVerificationService;
 import com.callcoach.user.domain.PasswordPolicy;
 import com.callcoach.user.domain.User;
 import com.callcoach.user.domain.UserNotFoundException;
@@ -39,10 +40,13 @@ public class AuthController {
     private final AuthenticationManager authenticationManager;
     private final SecurityContextRepository securityContextRepository;
     private final CsrfTokenRepository csrfTokenRepository;
+    private final EmailVerificationService verification;
     private final SecurityContextHolderStrategy contextHolder = SecurityContextHolder.getContextHolderStrategy();
 
     public AuthController(UserService userService, AuthenticationManager authenticationManager,
-                          SecurityContextRepository securityContextRepository, CsrfTokenRepository csrfTokenRepository) {
+                          SecurityContextRepository securityContextRepository, CsrfTokenRepository csrfTokenRepository,
+                          EmailVerificationService verification) {
+        this.verification = verification;
         this.userService = userService;
         this.authenticationManager = authenticationManager;
         this.securityContextRepository = securityContextRepository;
@@ -59,7 +63,8 @@ public class AuthController {
     @ResponseStatus(HttpStatus.CREATED)
     public MeResponse register(@Valid @RequestBody RegisterRequest request) {
         User user = userService.register(request.email(), request.password(), request.displayName());
-        return MeResponse.of(user, userService.consentRequired(user));
+        verification.sendLink(user.getId()); // the account is saved by now
+        return me(user);
     }
 
     @PostMapping("/login")
@@ -86,6 +91,10 @@ public class AuthController {
     @GetMapping("/me")
     public MeResponse me(@AuthenticationPrincipal AuthUser principal) {
         User user = userService.findById(principal.id()).orElseThrow(UserNotFoundException::new);
-        return MeResponse.of(user, userService.consentRequired(user));
+        return me(user);
+    }
+
+    private MeResponse me(User user) {
+        return MeResponse.of(user, userService.consentRequired(user), userService.emailVerificationRequired(user));
     }
 }

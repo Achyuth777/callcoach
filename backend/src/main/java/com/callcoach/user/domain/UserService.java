@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.callcoach.common.config.ConsentProperties;
+import com.callcoach.common.config.EmailVerificationProperties;
 
 @Service
 public class UserService {
@@ -18,9 +19,12 @@ public class UserService {
     private final UserRepository users;
     private final PasswordEncoder passwordEncoder;
     private final ConsentProperties consent;
+    private final EmailVerificationProperties verification;
     private final Clock clock = Clock.systemUTC();
 
-    public UserService(UserRepository users, PasswordEncoder passwordEncoder, ConsentProperties consent) {
+    public UserService(UserRepository users, PasswordEncoder passwordEncoder, ConsentProperties consent,
+                       EmailVerificationProperties verification) {
+        this.verification = verification;
         this.users = users;
         this.passwordEncoder = passwordEncoder;
         this.consent = consent;
@@ -57,6 +61,10 @@ public class UserService {
         }
         User user = users.findById(userId).orElseThrow(UserNotFoundException::new);
         user.recordConsent(version, clock.instant());
+    }
+
+    public boolean emailVerificationRequired(User user) {
+        return verification.required() && !user.isEmailVerified();
     }
 
     public boolean consentRequired(User user) {

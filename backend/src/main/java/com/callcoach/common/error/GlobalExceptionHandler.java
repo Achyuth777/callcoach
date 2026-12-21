@@ -20,12 +20,13 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
-import com.callcoach.auth.reset.InvalidResetLinkException;
+import com.callcoach.auth.link.InvalidEmailLinkException;
 import com.callcoach.common.ratelimit.RateLimitExceededException;
 import com.callcoach.evaluation.EvaluationNotFoundException;
 import com.callcoach.evaluation.EvaluationNotRetryableException;
 import com.callcoach.interview.domain.AnotherInterviewLiveException;
 import com.callcoach.interview.domain.ConsentRequiredException;
+import com.callcoach.interview.domain.EmailNotVerifiedException;
 import com.callcoach.interview.domain.DailyLimitReachedException;
 import com.callcoach.interview.domain.InterviewInProgressException;
 import com.callcoach.interview.domain.InterviewNotFoundException;
@@ -72,10 +73,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problem;
     }
 
-    @ExceptionHandler(InvalidResetLinkException.class)
-    public ProblemDetail handleInvalidResetLink(InvalidResetLinkException ex) {
+    @ExceptionHandler(InvalidEmailLinkException.class)
+    public ProblemDetail handleInvalidEmailLink(InvalidEmailLinkException ex) {
         return problem(HttpStatus.BAD_REQUEST, "Link not valid",
-                "This reset link has expired or was already used. Ask for a new one.");
+                "This link has expired or was already used. Ask for a new one.");
     }
 
     @ExceptionHandler(InvalidConsentVersionException.class)
@@ -147,6 +148,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ProblemDetail handleConsentRequired(ConsentRequiredException ex) {
         return problem(HttpStatus.FORBIDDEN, "Consent required",
                 "Review and accept how CallCoach uses your answers before your first interview.");
+    }
+
+    @ExceptionHandler(EmailNotVerifiedException.class)
+    public ProblemDetail handleEmailNotVerified(EmailNotVerifiedException ex) {
+        return problem(HttpStatus.FORBIDDEN, "Email not confirmed", "Please confirm your email address first.");
     }
 
     @ExceptionHandler(UnknownPersonaException.class)

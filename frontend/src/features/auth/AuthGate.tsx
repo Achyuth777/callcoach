@@ -1,6 +1,7 @@
 import { Navigate, Outlet, useLocation, type Location } from 'react-router'
 import { PageHeading } from '../../components/PageHeading'
 import { AuthShell } from './AuthShell'
+import { CheckEmailPage } from './CheckEmailPage'
 import { ConsentPage } from './ConsentPage'
 import { useAuth } from './useAuth'
 
@@ -11,7 +12,7 @@ interface ReturnState {
   from?: Pick<Location, 'pathname' | 'search' | 'hash'>
 }
 
-/** Routes for signed-in users who accepted the current consent text (FR-2). Visitors sign in first and then return here. */
+/** Routes for signed-in users who confirmed their email and accepted the current consent text (FR-2). Visitors sign in first and then return here. */
 export function RequireAuth() {
   const { state } = useAuth()
   const { pathname, search, hash } = useLocation()
@@ -26,6 +27,7 @@ export function RequireAuth() {
       if (state.left) return <Navigate to="/" replace />
       return <Navigate to="/login" replace state={{ from: { pathname, search, hash } } satisfies ReturnState} />
     case 'signedIn':
+      if (state.user.emailVerificationRequired) return <AuthShell><CheckEmailPage email={state.user.email} /></AuthShell>
       return state.user.consentRequired ? <AuthShell><ConsentPage /></AuthShell> : <Outlet />
   }
 }

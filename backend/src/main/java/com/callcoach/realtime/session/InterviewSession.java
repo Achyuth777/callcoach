@@ -21,6 +21,7 @@ import com.callcoach.ai.prompt.InterviewerPrompts;
 import com.callcoach.common.logging.LogContext;
 import com.callcoach.interview.domain.AnotherInterviewLiveException;
 import com.callcoach.interview.domain.ConsentRequiredException;
+import com.callcoach.interview.domain.EmailNotVerifiedException;
 import com.callcoach.interview.domain.DailyLimitReachedException;
 import com.callcoach.interview.domain.InterviewNotStartableException;
 import com.callcoach.realtime.RealtimeProperties;
@@ -281,6 +282,9 @@ public final class InterviewSession {
             return;
         } catch (InterviewNotStartableException e) {
             handle(new SessionEvent.StartRejected("PROTOCOL", false, "This interview has already been started."));
+            return;
+        } catch (EmailNotVerifiedException e) {
+            handle(new SessionEvent.StartRejected("PROTOCOL", false, "Please confirm your email address first."));
             return;
         } catch (ConsentRequiredException e) {
             handle(new SessionEvent.StartRejected("PROTOCOL", false, "Please accept the current consent first."));
