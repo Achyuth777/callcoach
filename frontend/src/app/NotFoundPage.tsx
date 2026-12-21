@@ -1,3 +1,4 @@
+import { MotionConfig } from 'motion/react'
 import { Link } from 'react-router'
 import { PageHeading } from '../components/PageHeading'
 import { PublicFooter, PublicHeader } from '../components/PublicFrame'
@@ -5,6 +6,7 @@ import { BUTTON } from '../features/landing/styles'
 
 export function NotFoundPage() {
   return (
+    <MotionConfig reducedMotion="user">
     <div className="studio flex min-h-screen flex-col">
       <PublicHeader />
       <main className="flex flex-1 flex-col items-center px-6 pt-40 pb-28 text-center">
@@ -15,5 +17,6 @@ export function NotFoundPage() {
       </main>
       <PublicFooter />
     </div>
+    </MotionConfig>
   )
 }

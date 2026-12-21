@@ -1,6 +1,9 @@
+import { motion, useMotionValueEvent, useScroll } from 'motion/react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { StartLink } from '../features/landing/StartLink'
 import { BUTTON_SM, WIDTH } from '../features/landing/styles'
+import { SLIDE } from '../features/landing/timing'
 import { LANDING_ONLY } from '../landingOnly'
 import { Wordmark } from './Wordmark'
 
@@ -11,31 +14,78 @@ const SECTIONS = [
   { href: '#faq', label: 'FAQ' },
 ]
 const PANEL = 'pointer-events-auto flex h-16 items-center rounded-card bg-white shadow-float'
+/** Pixels scrolled before the header's panels move together. */
+const COMPACT_FROM = 400
+/** Pixels scrolled one way before the header reacts, so that it doesn't flicker. */
+const TURN = 8
 
-/** Floating header of the landing page and the 404 page. Takes no space, so the page's background runs under it. */
+/** The link of the section across the middle of the screen, if any. */
+function useCurrentSection(on: boolean): string | undefined {
+  const [current, setCurrent] = useState<string>()
+  useEffect(() => {
+    if (!on) return
+    const observer = new IntersectionObserver((entries) => {
+      for (const { target, isIntersecting } of entries) {
+        const href = `#${target.id}`
+        setCurrent((before) => (isIntersecting ? href : before === href ? undefined : before))
+      }
+    }, { rootMargin: '-45% 0px -54% 0px' })
+    for (const { href } of SECTIONS) {
+      const section = document.getElementById(href.slice(1))
+      if (section) observer.observe(section)
+    }
+    return () => observer.disconnect()
+  }, [on])
+  return current
+}
+
+/**
+ * Floating header of the landing page and the 404 page. Takes no space, so the page's background runs under it. It
+ * slides away while the visitor scrolls down, and returns when they scroll up or reach it with the keyboard.
+ */
 export function PublicHeader({ sections = false }: { sections?: boolean }) {
+  const { scrollY } = useScroll()
+  const [compact, setCompact] = useState(false)
+  const [away, setAway] = useState(false)
+  const header = useRef<HTMLElement>(null)
+  /** The furthest point reached in the direction of travel. */
+  const turn = useRef(0)
+  useMotionValueEvent(scrollY, 'change', (y) => {
+    setCompact(sections && y > COMPACT_FROM)
+    if (y < 100 || y < turn.current - TURN) setAway(false)
+    else if (y > turn.current + TURN) setAway(!header.current?.querySelector(':focus-visible'))
+    else return
+    turn.current = y
+  })
+  const current = useCurrentSection(sections)
+  const [pointed, setPointed] = useState<string>()
+  const marked = pointed ?? current
   return (
-    <header className="pointer-events-none sticky top-0 z-30 h-0">
-      <div className={`${WIDTH} flex items-start justify-between gap-3 pt-5`}>
-        <div className={`${PANEL} px-4 sm:px-5`}><Wordmark /></div>
+    <motion.header ref={header} layoutRoot initial={false} animate={{ y: away ? -100 : 0 }} transition={SLIDE} onFocus={() => setAway(false)} className="pointer-events-none sticky top-0 z-30 h-0">
+      <div className={`${WIDTH} flex items-start pt-5 ${compact ? 'justify-between gap-3 lg:justify-center lg:gap-1.5' : 'justify-between gap-3'}`}>
+        <motion.div layout="position" transition={SLIDE} className={`${PANEL} px-4 sm:px-5`}><Wordmark /></motion.div>
         {sections && (
-          <nav aria-label="Sections" className={`${PANEL} px-2 max-lg:hidden`}>
+          <motion.nav layout="position" transition={SLIDE} aria-label="Sections" onPointerLeave={() => setPointed(undefined)} className={`${PANEL} px-2 max-lg:hidden`}>
             {SECTIONS.map(({ href, label }) => (
-              <a key={href} href={href} className="rounded-[0.9375rem] px-4 py-4 text-[0.9375rem] leading-none text-charcoal transition-colors hover:bg-paper hover:text-ink xl:px-7">{label}</a>
+              <a key={href} href={href} aria-current={href === current ? 'true' : undefined} onPointerEnter={() => setPointed(href)}
+                className="relative isolate rounded-[0.9375rem] px-4 py-4 text-[0.9375rem] leading-none text-charcoal hover:text-ink aria-[current]:text-ink xl:px-7">
+                {href === marked && <motion.span layoutId="marked-section" transition={SLIDE} className="absolute inset-0 -z-10 rounded-[0.9375rem] bg-mist" />}
+                {label}
+              </a>
             ))}
-          </nav>
+          </motion.nav>
         )}
-        <nav aria-label="Account" className={`${PANEL} gap-1 px-2.5 ${LANDING_ONLY ? 'max-sm:hidden' : ''}`}>
-          {!LANDING_ONLY && <Link to="/login" className="px-3 py-3 text-[0.9375rem] leading-none whitespace-nowrap text-charcoal transition-colors hover:text-ink sm:px-4">Sign in</Link>}
+        <motion.nav layout="position" transition={SLIDE} aria-label="Account" className={`${PANEL} gap-1 px-2.5 ${LANDING_ONLY ? 'max-sm:hidden' : ''}`}>
+          {!LANDING_ONLY && <Link to="/login" className="px-3 py-3 text-[0.9375rem] leading-none whitespace-nowrap text-charcoal hover:text-ink sm:px-4">Sign in</Link>}
           <StartLink className={`${BUTTON_SM} max-sm:hidden`} />
-        </nav>
+        </motion.nav>
       </div>
-    </header>
+    </motion.header>
   )
 }
 
 export function PublicFooter({ sections = false }: { sections?: boolean }) {
-  const link = 'inline-block py-1 text-body whitespace-nowrap text-charcoal transition-colors hover:text-ink'
+  const link = 'inline-block py-1 text-body whitespace-nowrap text-charcoal hover:text-ink'
   return (
     <footer className={`${WIDTH} pb-10`}>
       <div className="flex flex-col justify-between gap-10 md:flex-row">

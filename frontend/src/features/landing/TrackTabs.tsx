@@ -2,14 +2,16 @@ import { AnimatePresence, motion, useIsPresent } from 'motion/react'
 import { useId, useRef, useState, type KeyboardEvent } from 'react'
 import { TRACKS, type Track } from './content'
 import { Label } from './parts'
+import { Reveal } from './Reveal'
 import { H2, WIDTH } from './styles'
+import { ENTER, SLIDE } from './timing'
 
 export function Tracks() {
   return (
     <section aria-labelledby="tracks-title" className={`${WIDTH} py-16 lg:py-24`}>
       <div className="flex flex-col items-center rounded-card bg-white px-5 py-14 sm:px-10 lg:px-25 lg:py-24">
-        <Label>Four spoken tracks</Label>
-        <h2 id="tracks-title" className={`${H2} mt-4 max-w-2xl text-center`}>Practise the round you’re worried about</h2>
+        <Reveal><Label>Four spoken tracks</Label></Reveal>
+        <Reveal index={1} className="mt-4 max-w-2xl"><h2 id="tracks-title" className={`${H2} text-center`}>Practise the round you’re worried about</h2></Reveal>
         <TrackTabs />
       </div>
     </section>
@@ -45,9 +47,9 @@ export function TrackTabs() {
             aria-selected={i === selected} tabIndex={i === selected ? 0 : -1}
             ref={(element) => { tabs.current[i] = element }}
             onClick={() => setSelected(i)} onKeyDown={handleKey}
-            className="relative cursor-pointer rounded-chip border border-mist bg-paper px-5 py-3.5 leading-none text-charcoal transition-colors hover:text-ink aria-selected:text-ink">
+            className="relative cursor-pointer rounded-chip border border-mist bg-paper px-5 py-3.5 leading-none text-charcoal hover:text-ink aria-selected:text-ink">
             {i === selected && (
-              <motion.span layoutId="active-track-tab" transition={{ type: 'spring', stiffness: 420, damping: 36 }}
+              <motion.span layoutId="active-track-tab" transition={SLIDE}
                 className="absolute -inset-px rounded-chip border border-ink bg-mist" />
             )}
             {/* Above the highlight, also while it slides past. */}
@@ -68,8 +70,8 @@ function TrackDetails({ track }: { track: Track }) {
   const present = useIsPresent()
   return (
     <motion.div aria-hidden={!present || undefined} className="col-start-1 row-start-1 grid gap-10 lg:grid-cols-[6fr_5fr]"
-      initial={{ opacity: 0, x: 14 }} animate={{ opacity: 1, x: 0, transition: { duration: 0.22, delay: 0.08 } }}
-      exit={{ opacity: 0, x: -14, transition: { duration: 0.1 } }}>
+      initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0, transition: { ...ENTER, delay: 0.08 } }}
+      exit={{ opacity: 0, transition: { duration: 0.15 } }}>
       <div className="flex flex-col justify-between gap-10">
         <p className="max-w-sm text-body text-mist">{track.summary}</p>
         <div>

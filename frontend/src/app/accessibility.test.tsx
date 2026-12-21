@@ -77,6 +77,14 @@ describe('accessibility of the app shell', () => {
     }
   })
 
+  it('the logo leads back to the top of the landing page', async () => {
+    open('/', signedOut)
+    await screen.findByRole('heading', { level: 1 })
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    fireEvent.click(screen.getAllByRole('link', { name: 'CallCoach' })[0])
+    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 0 }))
+  })
+
   it('every section link on the landing page leads to a section', async () => {
     open('/', signedOut)
     await screen.findByRole('heading', { level: 1 })

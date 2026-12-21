@@ -1,23 +1,24 @@
 import { motion, useReducedMotion } from 'motion/react'
 import { TREND } from './content'
+import { Reveal, RevealGroup } from './Reveal'
 import { CardText, Label } from './parts'
 import reportScores from './report-scores.webp'
 import { H2, SECTION } from './styles'
-import { EASE } from './timing'
+import { FILL } from './timing'
 
 export function Scoring() {
   return (
     <section id="scoring" aria-labelledby="scoring-title" className={SECTION}>
-      <div className="flex flex-col items-center text-center">
-        <Label>Scores with evidence</Label>
-        <h2 id="scoring-title" className={`${H2} mt-4 max-w-2xl`}>Feedback that quotes you, word for word</h2>
+      <RevealGroup className="flex flex-col items-center text-center">
+        <Reveal><Label>Scores with evidence</Label></Reveal>
+        <Reveal className="mt-4 max-w-2xl"><h2 id="scoring-title" className={H2}>Feedback that quotes you, word for word</h2></Reveal>
         {/* Slightly darker than the vivid orange, for a contrast above 3:1. */}
-        <p className="relative mt-4 font-display text-[6rem] leading-none font-medium text-[#e64400] sm:text-[7.5rem]">
+        <Reveal><p className="relative mt-4 font-display text-[6rem] leading-none font-medium text-[#e64400] sm:text-[7.5rem]">
           1–5
           <span className="absolute -bottom-7 left-1/4 rotate-6 sm:left-1/2 rounded-full bg-white px-5 py-2 font-body text-base leading-normal whitespace-nowrap text-ink shadow-float">for every criterion</span>
-        </p>
-      </div>
-      <figure className="mt-18">
+        </p></Reveal>
+      </RevealGroup>
+      <Reveal className="mt-18"><figure>
         <div className="mx-auto max-h-120 max-w-4xl overflow-hidden rounded-t-card bg-white px-4 pt-4 shadow-float [mask-image:linear-gradient(#000_75%,transparent)] sm:px-8 sm:pt-6">
           <img src={reportScores} width={1432} height={1200} loading="lazy" className="w-full"
             alt="Part of a behavioural report. Structure, Specificity and ownership, and Impact and results each have a score out of 5, a comment, and quotes from the answers with a link to the transcript." />
@@ -25,10 +26,10 @@ export function Scoring() {
         <figcaption className="mx-auto mt-2 max-w-xl text-center text-body text-charcoal">
           From a test interview. Every quote links to the answer it came from, and a quote you never said is removed.
         </figcaption>
-      </figure>
+      </figure></Reveal>
       <div className="mt-16 grid gap-7.5 md:grid-cols-2">
-        <DeliveryCard />
-        <ProgressCard />
+        <Reveal className="grid"><DeliveryCard /></Reveal>
+        <Reveal index={1} className="grid"><ProgressCard /></Reveal>
       </div>
     </section>
   )
@@ -78,7 +79,7 @@ function ProgressCard() {
           <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
             {[1, 3, 5].map((tick) => <line key={tick} x1="0" x2={WIDTH} y1={(y(tick) / 100) * HEIGHT} y2={(y(tick) / 100) * HEIGHT} vectorEffect="non-scaling-stroke" className="stroke-white/15" />)}
             <motion.polyline initial={still ? false : { pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 1.2, ease: EASE }} points={TREND.map((score, i) => `${(x(i) / 100) * WIDTH},${(y(score) / 100) * HEIGHT}`).join(' ')} fill="none" strokeWidth="2" strokeLinejoin="round" className="stroke-vivid-amber" />
+              transition={FILL} points={TREND.map((score, i) => `${(x(i) / 100) * WIDTH},${(y(score) / 100) * HEIGHT}`).join(' ')} fill="none" strokeWidth="2" strokeLinejoin="round" className="stroke-vivid-amber" />
           </svg>
           {TREND.map((score, i) => (
             <span key={i} style={{ left: `${x(i)}%`, top: `${y(score)}%` }} className="absolute size-2.5 -translate-1/2 rounded-full bg-vivid-amber ring-3 ring-ink">

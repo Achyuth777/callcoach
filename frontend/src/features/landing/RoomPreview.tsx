@@ -1,19 +1,23 @@
-import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react'
-import { useRef, type CSSProperties, type ReactNode } from 'react'
+import { motion, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from 'motion/react'
+import { useRef, type ReactNode } from 'react'
 import { Waveform } from '../../components/Waveform'
 import { Monogram } from './parts'
+import { ENTER, FOLLOW } from './timing'
 
 const SAID = 'The main problem was that the queue could deliver the same event twice.'
 const LIVE = 'I gave every invoice a key made from the customer and the billing period, and put a unique constraint on it in the database.'
+
+const arrive = (delay: number) => ({ initial: { opacity: 0, y: 20 }, animate: { opacity: 1, y: 0 }, transition: { ...ENTER, delay } })
 
 /** The hero's picture of the interview room. One picture for screen readers: its buttons are not real ones. */
 export function RoomPreview() {
   const room = useRef<HTMLDivElement>(null)
   const { scrollYProgress } = useScroll({ target: room, offset: ['start end', 'end start'] })
+  const progress = useSpring(scrollYProgress, FOLLOW)
   return (
     <div ref={room} role="img" className="relative text-left text-white"
       aria-label="Example of the interview room in a browser window: Priya has asked a follow-up question, CallCoach is listening, and the answer appears as live captions. 9 minutes and 8 seconds are left.">
-      <div className="mx-auto max-w-[52rem] overflow-hidden rounded-[1.75rem] border-[6px] border-white/10 bg-ink bg-clip-padding shadow-[0_30px_80px_rgb(19_21_21/0.45)]">
+      <motion.div {...arrive(0.7)} className="mx-auto max-w-[52rem] overflow-hidden rounded-[1.75rem] border-[6px] border-white/10 bg-ink bg-clip-padding shadow-[0_30px_80px_rgb(19_21_21/0.45)]">
         <div className="flex items-center gap-4 border-b border-white/10 px-5 py-3.5">
           <span className="flex gap-2">{[0, 1, 2].map((n) => <span key={n} className="size-3 rounded-full bg-white/20" />)}</span>
           <span className="mx-auto rounded-full bg-white/10 px-5 py-1.5 text-sm text-silver">Interview room</span>
@@ -44,7 +48,7 @@ export function RoomPreview() {
               <p className="mt-1">
                 {SAID}{' '}
                 {LIVE.split(' ').map((word, i) => (
-                  <span key={i} className="caption-word" style={{ '--word-delay': `${600 + i * 150}ms` } as CSSProperties}>{word} </span>
+                  <motion.span key={i} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2, delay: 1 + i * 0.14 }}>{word} </motion.span>
                 ))}
               </p>
             </div>
@@ -55,8 +59,8 @@ export function RoomPreview() {
             <span className="rounded-full border border-white/30 px-5 py-3">Repeat question</span>
           </div>
         </div>
-      </div>
-      <Float progress={scrollYProgress} travel={48} className="top-16 left-0 w-40 text-center">
+      </motion.div>
+      <Float progress={progress} travel={70} delay={0.6} className="top-16 left-0 w-40 text-center">
         <span className="mx-auto grid size-14 place-items-center rounded-full bg-vivid-amber shadow-[0_8px_24px_rgb(255_152_3/0.5)]">
           <svg viewBox="0 0 24 24" className="size-7 text-ink" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
             <path d="M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z" />
@@ -64,7 +68,7 @@ export function RoomPreview() {
         </span>
         <p className="mt-4 font-semibold">Pausing to think is fine</p>
       </Float>
-      <Float progress={scrollYProgress} travel={-64} className="top-40 right-0 w-40">
+      <Float progress={progress} travel={-70} delay={0.8} className="top-40 right-0 w-40">
         <p className="text-sm text-silver">In your report</p>
         <p className="mt-1 font-semibold">Specificity and ownership</p>
         <span className="mt-3 flex gap-1">{[1, 2, 3, 4, 5].map((n) => <span key={n} className="h-2 flex-1 rounded-full bg-vivid-amber" />)}</span>
@@ -75,13 +79,12 @@ export function RoomPreview() {
 }
 
 /** A card beside the window, on screens with room for it. It drifts `travel` pixels up or down as the page scrolls. */
-function Float({ progress, travel, className, children }: { progress: MotionValue<number>; travel: number; className: string; children: ReactNode }) {
+function Float({ progress, travel, delay, className, children }: { progress: MotionValue<number>; travel: number; delay: number; className: string; children: ReactNode }) {
   const still = useReducedMotion()
   const y = useTransform(progress, [0, 1], [travel / 2, -travel / 2])
   return (
-    <motion.div style={still ? undefined : { y }}
-      className={`absolute hidden rounded-card border border-white/20 bg-ink/85 p-5 shadow-[0_0_0_5px_rgb(255_255_255/0.1),0_20px_40px_rgb(19_21_21/0.3)] xl:block ${className}`}>
-      {children}
+    <motion.div style={still ? undefined : { y }} className={`absolute hidden xl:block ${className}`}>
+      <motion.div {...arrive(delay)} className="rounded-card border border-white/20 bg-ink/85 p-5 shadow-[0_0_0_5px_rgb(255_255_255/0.1),0_20px_40px_rgb(19_21_21/0.3)]">{children}</motion.div>
     </motion.div>
   )
 }

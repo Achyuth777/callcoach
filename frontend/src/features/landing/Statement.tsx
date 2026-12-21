@@ -1,5 +1,5 @@
 import { photo } from './photos'
-import { Reveal } from './Reveal'
+import { Reveal, RevealGroup } from './Reveal'
 import { WIDTH } from './styles'
 
 /** Who it is for (PRD §3). */
@@ -19,25 +19,25 @@ export function Statement() {
   })
   return (
     <section aria-label="Who CallCoach is for" className={`${WIDTH} py-16 text-center lg:py-24`}>
-      <Reveal>
-        <p className="mx-auto max-w-[62rem] font-display text-[1.75rem] leading-tight font-semibold text-balance sm:text-h2">
-          Reading answers is easy. Saying them to someone who asks “why?” is the part worth practising.
-        </p>
-      </Reveal>
-      <Reveal index={1}>
-        <p className="mt-10 text-lead text-charcoal">Made for people with an interview coming up.</p>
+      <RevealGroup>
+        <Reveal>
+          <p className="mx-auto max-w-[62rem] font-display text-[1.75rem] leading-tight font-semibold text-balance sm:text-h2">
+            Reading answers is easy. Saying them to someone who asks “why?” is the part worth practising.
+          </p>
+        </Reveal>
+        <Reveal className="mt-10"><p className="text-lead text-charcoal">Made for people with an interview coming up.</p></Reveal>
         <ul className="mt-4 flex flex-wrap justify-center gap-3.5">
-          {PEOPLE.map((who) => <li key={who} className="rounded-full bg-mist px-4 py-2 text-sm">{who}</li>)}
+          {PEOPLE.map((who) => <Reveal as="li" key={who} className="rounded-full bg-mist px-4 py-2 text-sm">{who}</Reveal>)}
         </ul>
-      </Reveal>
+      </RevealGroup>
       {scenes.length === SCENES.length && (
-        <ul className="mt-14 grid gap-5 sm:grid-cols-3 sm:gap-7.5">
-          {scenes.map(({ src, alt }, i) => (
-            <Reveal as="li" key={src} index={i} className="overflow-hidden rounded-card shadow-float">
+        <RevealGroup as="ul" className="mt-14 grid gap-5 sm:grid-cols-3 sm:gap-7.5">
+          {scenes.map(({ src, alt }) => (
+            <Reveal as="li" key={src} className="overflow-hidden rounded-card shadow-float">
               <img src={src} alt={alt} loading="lazy" className="aspect-[4/3] w-full object-cover" />
             </Reveal>
           ))}
-        </ul>
+        </RevealGroup>
       )}
     </section>
   )

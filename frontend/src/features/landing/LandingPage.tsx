@@ -6,19 +6,22 @@ import { PublicFooter, PublicHeader } from '../../components/PublicFrame'
 import { SkipLink } from '../../components/SkipLink'
 import { LANDING_ONLY } from '../../landingOnly'
 import { Anywhere } from './Anywhere'
-import clouds from './clouds.webp'
+import { Closing } from './Closing'
 import { Faq } from './Faq'
 import { Features } from './Features'
 import { HowItWorks } from './HowItWorks'
+import { MotionPause } from './MotionPause'
 import { PhoneReport } from './PhoneReport'
 import { photo } from './photos'
 import { Reveal } from './Reveal'
+import { RollingText } from './RollingText'
 import { RoomPreview } from './RoomPreview'
 import { Scoring } from './Scoring'
-import { StartLink } from './StartLink'
+import { SmoothScroll } from './SmoothScroll'
+import { ROLLING, StartLink } from './StartLink'
 import { Statement } from './Statement'
-import { BUTTON, BUTTON_LIGHT, H2, SECTION, WIDTH } from './styles'
-import { EASE, STAGGER } from './timing'
+import { BUTTON_LIGHT, H2, WIDTH } from './styles'
+import { ENTER, STEP } from './timing'
 import { Tracks } from './TrackTabs'
 
 /** The public start page (`/`) for visitors. Layout and tokens follow the Habitline design file. */
@@ -26,6 +29,8 @@ export function LandingPage() {
   const main = useRef<HTMLElement>(null)
   return (
     <MotionConfig reducedMotion="user">
+      <SmoothScroll />
+      <MotionPause>
       <div className="studio">
         <SkipLink target={main} />
         <PhoneNotice />
@@ -45,13 +50,14 @@ export function LandingPage() {
         </main>
         <PublicFooter sections />
       </div>
+      </MotionPause>
     </MotionConfig>
   )
 }
 
 /** The hero's parts come in one after the other. */
-const HERO = { shown: { transition: { staggerChildren: STAGGER } } }
-const HERO_PART = { hidden: { opacity: 0, y: 18 }, shown: { opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE } } }
+const HERO = { shown: { transition: { delayChildren: STEP, staggerChildren: STEP } } }
+const HERO_PART = { hidden: { opacity: 0, y: 20 }, shown: { opacity: 1, y: 0, transition: ENTER } }
 
 function Hero() {
   const background = photo('hero-bg')
@@ -76,11 +82,11 @@ function Hero() {
           </motion.p>
           <motion.div variants={HERO_PART} className="mt-8 flex flex-wrap justify-center gap-4 sm:gap-5">
             <StartLink className={BUTTON_LIGHT} />
-            <a href="#how-it-works" className="inline-flex items-center rounded-full border border-white/40 bg-white/5 px-8.5 py-4 text-body transition-colors hover:bg-white/15">See how it works</a>
+            <motion.a href="#how-it-works" {...ROLLING} className="inline-flex items-center rounded-full border border-white/40 bg-white/5 px-8.5 py-4 text-body"><RollingText>See how it works</RollingText></motion.a>
           </motion.div>
         </div>
       </div>
-      <motion.div variants={HERO_PART} className={`${WIDTH} mt-12`}><RoomPreview /></motion.div>
+      <div className={`${WIDTH} mt-12`}><RoomPreview /></div>
     </motion.div>
   )
 }
@@ -107,19 +113,6 @@ function Trust() {
           </Reveal>
         ))}
       </dl>
-    </section>
-  )
-}
-
-function Closing() {
-  return (
-    <section aria-labelledby="closing-title" className="relative isolate overflow-x-clip">
-      <img src={clouds} alt="" aria-hidden="true" loading="lazy" className="soft-edges absolute bottom-0 left-1/2 -z-10 w-[max(100%,80rem)] max-w-none -translate-x-1/2" />
-      <div className={`${SECTION} text-center lg:pb-40`}>
-      <h2 id="closing-title" className="mx-auto max-w-3xl font-display text-[2.5rem] leading-tight font-semibold text-balance sm:text-h1">Give your worst answer here first</h2>
-      <p className="mx-auto mt-5 max-w-md text-lead text-charcoal">Then try it again, with your own words in front of you.</p>
-      <StartLink className={`${BUTTON} mt-9`} />
-      </div>
     </section>
   )
 }

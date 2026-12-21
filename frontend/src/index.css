@@ -91,10 +91,6 @@ html:has(.studio) {
 }
 
 /* Pictures on the page's own background colour: their edges melt into it. */
-.soft-edges {
-  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent), linear-gradient(#000 80%, transparent);
-  mask-composite: intersect;
-}
 .card-rows {
   mask-image: linear-gradient(90deg, transparent 4%, #000 22%, #000 78%, transparent 96%);
 }
@@ -108,25 +104,6 @@ html:has(.studio) {
 .on-dark :focus-visible,
 .on-dark:focus-visible {
   outline-color: #fff;
-}
-
-/* Live captions: the last words appear one by one, once, in under five seconds. */
-.caption-word {
-  animation: caption 200ms var(--word-delay) ease-out backwards;
-}
-@keyframes caption {
-  from { opacity: 0; }
-}
-
-.wave-bar {
-  animation: wave 600ms var(--wave-delay) ease-in-out 6 alternate;
-}
-@keyframes wave {
-  to { transform: scaleY(0.3); }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  html:has(.studio) { scroll-behavior: smooth; }
 }
 
 @layer base {
