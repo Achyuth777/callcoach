@@ -3,7 +3,7 @@ import type { AvatarController } from '../avatar/avatarController'
 import { webglAvailable } from '../avatar/webgl'
 
 // three.js loads only when the room shows the interviewer.
-const AvatarStage = lazy(() => import('../avatar/code/AvatarStage'))
+const AvatarStage = lazy(() => import('../avatar/vrm/VrmStage'))
 
 interface InterviewerPanelProps {
   controller: AvatarController
