@@ -6,7 +6,7 @@ what to improve.**
 **Live landing page:** [call-coach-v1.vercel.app](https://call-coach-v1.vercel.app/). To run the full app, see
 [Getting started](#getting-started-windows) or [Running modes](#running-modes).
 
-![The CallCoach interviewer: a 3D character facing the camera against a dark studio backdrop](docs/images/interview-room.png)
+![Priya, a CallCoach interviewer: a realistic 3D woman in a dark blazer, facing the camera against a dark studio backdrop](docs/images/interview-room.png)
 
 ## Contents
 
@@ -31,7 +31,7 @@ what to improve.**
   (10 to 45 minutes).
 - **A real conversation.** The interviewer works from a question plan but reacts to what you say: it follows up, moves on and
   wraps up in time. Choose a friendly or a demanding interviewer.
-- **A 3D interviewer** (VRM) with lip sync, blinking, nods and posture that follow the conversation, and a reduced-motion setting.
+- **A 3D interviewer** with lip sync, blinking, nods and posture that follow the conversation, and a reduced-motion setting.
 - **Voice or typing.** Speak in Chrome or Edge with live captions, or type in any desktop browser.
 - **A report with evidence.** Every score has feedback and quotes from your own answers, linked to the transcript.
 - **Progress over time:** score trends per interview type, and what to work on next.
@@ -51,7 +51,7 @@ flowchart LR
     subgraph Browser["Browser · React 19"]
         STT[Speech recognition]
         TTS[Speech synthesis]
-        Avatar[VRM 3D interviewer]
+        Avatar[Three.js 3D interviewer]
         TTS -- "word timings" --> Avatar
     end
     subgraph Backend["Spring Boot 4"]
@@ -73,8 +73,8 @@ flowchart LR
 2. The backend owns the conversation: the question plan, the clock, the transcript and the limits. It streams the reply sentence
    by sentence, so the interviewer starts talking before the reply is complete. The default model,
    `gemini-3.5-flash-lite`, keeps turn latency low.
-3. The browser speaks the reply. The word timings of the browser's voice drive the interviewer's lip sync; timings are estimated
-   when a voice doesn't report them.
+3. The browser speaks the reply. The word timings of the browser's voice drive the mouth shapes (ARKit and
+   viseme morph targets) of the 3D model; timings are estimated when a voice doesn't report them.
 4. After the interview, a background job scores the transcript against a fixed rubric and writes the report.
 
 Some engineering decisions:
@@ -91,7 +91,7 @@ Some engineering decisions:
 | Part | Technology |
 |------|------------|
 | Frontend | React 19, TypeScript 7, Vite 8, Tailwind CSS 4, React Router 8, Motion, Lenis |
-| 3D interviewer | Three.js, React Three Fiber, `@pixiv/three-vrm` |
+| 3D interviewer | Three.js (GLB models with ARKit and viseme morph targets), React Three Fiber |
 | Backend | Java 17, Spring Boot 4.2 (Security, Data JPA, WebSocket, Session), Flyway |
 | Database | PostgreSQL 18 |
 | AI | Gemini API free tier: `gemini-3.5-flash-lite`, falling back to `gemini-flash-lite-latest` |
@@ -287,12 +287,13 @@ spikes/      early experiments, not part of the app
 
 - It can be hosted, but email verification and password reset are not built yet.
 - Voice answers need Chrome or Edge, and phones are not supported. Interviews are in English.
-- The interviewers are the VRoid base models: simple anime-style characters.
+- The two interviewers differ in style: Priya is close to photorealistic, Alex is a stylised character.
+- The 3D models are about 3 MB (Alex) and 14 MB (Priya), so the first interview can take a moment to show them.
 - Most testing used typed answers. Long spoken interviews need more real-world testing.
 - Scores come from an AI and are for practice. They can be wrong, and they don't predict a hiring decision. Pace and filler words
   are estimates and don't count towards the score.
 
 ## License
 
-The code is [MIT](LICENSE). The two VRM avatar models are [CC0](frontend/public/avatars/LICENSE.md) and are not covered by the
-MIT license.
+The code is [MIT](LICENSE). The two 3D avatar models are **not**: they are third-party files for non-commercial use only. See
+[their sources and terms](frontend/public/avatars/LICENSE.md).
