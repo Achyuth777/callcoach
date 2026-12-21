@@ -8,6 +8,8 @@ export type Me = {
   consentRequired: boolean
   emailVerificationRequired: boolean
   admin: boolean
+  /** A demo visitor without an account. */
+  guest: boolean
 }
 
 /** The current user, or null when there is no valid session. */
@@ -27,6 +29,12 @@ export async function register(email: string, password: string, displayName: str
 export async function login(email: string, password: string): Promise<void> {
   await api('/auth/login', { method: 'POST', body: { email, password } })
   resetCsrf() // the server issues a new token after login
+}
+
+/** A demo account and its session; someone already signed in keeps their own. */
+export async function startGuest(): Promise<void> {
+  await api('/auth/guest', { method: 'POST' })
+  resetCsrf() // the server issues a new token, as after login
 }
 
 export async function logout(): Promise<void> {

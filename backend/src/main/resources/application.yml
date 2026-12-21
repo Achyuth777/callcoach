@@ -120,6 +120,8 @@ callcoach:
     from: ${MAIL_FROM:}
   links:                     # emailed links point here
     app-url: ${APP_BASE_URL:http://localhost:5173}
+  guest:                     # demo visitors without an account
+    max-per-day: ${GUEST_MAX_PER_DAY:30}
   email-verification:
     required: ${REQUIRE_EMAIL_VERIFICATION:false}   # true in the prod profile
   llm-budget:

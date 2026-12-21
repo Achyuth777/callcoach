@@ -1,5 +1,7 @@
 package com.callcoach.user.api;
 
+import com.callcoach.user.domain.User;
+import com.callcoach.user.domain.GuestRestrictionException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -41,6 +43,10 @@ public class MeController {
     /** FR-3: deletes the account, all its data and every session (other devices are signed out too). */
     @DeleteMapping
     public ResponseEntity<Void> deleteAccount(@AuthenticationPrincipal AuthUser principal, HttpServletRequest request) {
+        // Deleting would free a place under the daily guest cap, so that the cap would never fill.
+        if (userService.findById(principal.id()).map(User::isGuest).orElse(false)) {
+            throw new GuestRestrictionException("Demo accounts are deleted automatically within a day.");
+        }
         accountDeletion.deleteAccount(principal.id());
         HttpSession session = request.getSession(false);
         if (session != null) {

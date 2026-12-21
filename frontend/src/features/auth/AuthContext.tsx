@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { onSessionExpired } from '../../api/client'
-import { acceptConsent, deleteAccount, fetchMe, login, logout, register } from './authApi'
+import { acceptConsent, deleteAccount, fetchMe, login, logout, register, startGuest } from './authApi'
 import { AuthContext, type AuthState, type AuthValue } from './authState'
 import { CONSENT_VERSION } from './consentText'
 
@@ -53,6 +53,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         await refresh()
         return true
+      },
+      continueAsGuest: async () => {
+        await startGuest()
+        await refresh()
       },
       signOut: async () => {
         await logout()

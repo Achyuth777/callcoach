@@ -75,7 +75,25 @@ public class AuthController {
         }
         Authentication authentication = authenticationManager.authenticate(
                 UsernamePasswordAuthenticationToken.unauthenticated(body.email(), body.password()));
+        startSession(authentication, request, response);
+        return ResponseEntity.noContent().build();
+    }
 
+    /** A demo account and its session, for visitors. Someone already signed in keeps their own account. */
+    @PostMapping("/guest")
+    public ResponseEntity<MeResponse> guest(@AuthenticationPrincipal AuthUser principal,
+                                            HttpServletRequest request, HttpServletResponse response) {
+        if (principal != null) {
+            return ResponseEntity.ok(me(principal));
+        }
+        User user = userService.createGuest();
+        AuthUser guest = new AuthUser(user.getId(), user.getRole(), null);
+        startSession(UsernamePasswordAuthenticationToken.authenticated(guest, null, guest.getAuthorities()),
+                request, response);
+        return ResponseEntity.status(HttpStatus.CREATED).body(me(guest));
+    }
+
+    private void startSession(Authentication authentication, HttpServletRequest request, HttpServletResponse response) {
         request.getSession();
         request.changeSessionId(); // session fixation protection
 
@@ -83,9 +101,7 @@ public class AuthController {
         context.setAuthentication(authentication);
         contextHolder.setContext(context);
         securityContextRepository.saveContext(context, request, response);
-        csrfTokenRepository.saveToken(null, request, response); // new CSRF token after login
-
-        return ResponseEntity.noContent().build();
+        csrfTokenRepository.saveToken(null, request, response); // new CSRF token after signing in
     }
 
     @GetMapping("/me")

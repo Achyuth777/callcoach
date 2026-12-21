@@ -73,6 +73,24 @@
         "tags" : [ "email-verification-controller" ]
       }
     },
+    "/api/v1/auth/guest" : {
+      "post" : {
+        "operationId" : "guest",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MeResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "auth-controller" ]
+      }
+    },
     "/api/v1/auth/login" : {
       "post" : {
         "operationId" : "login",
@@ -960,6 +978,9 @@
             "type" : "string"
           },
           "emailVerificationRequired" : {
+            "type" : "boolean"
+          },
+          "guest" : {
             "type" : "boolean"
           },
           "id" : {

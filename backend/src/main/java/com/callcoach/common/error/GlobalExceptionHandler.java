@@ -1,5 +1,6 @@
 package com.callcoach.common.error;
 
+import com.callcoach.user.domain.GuestRestrictionException;
 import java.util.List;
 import java.util.Map;
 
@@ -153,6 +154,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(EmailNotVerifiedException.class)
     public ProblemDetail handleEmailNotVerified(EmailNotVerifiedException ex) {
         return problem(HttpStatus.FORBIDDEN, "Email not confirmed", "Please confirm your email address first.");
+    }
+
+    @ExceptionHandler(GuestRestrictionException.class)
+    public ProblemDetail handleGuestRestriction(GuestRestrictionException ex) {
+        return problem(HttpStatus.FORBIDDEN, "Not available in demo mode", ex.getMessage());
     }
 
     @ExceptionHandler(UnknownPersonaException.class)

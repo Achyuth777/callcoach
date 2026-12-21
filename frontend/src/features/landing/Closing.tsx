@@ -1,6 +1,7 @@
 import { motion, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from 'motion/react'
 import { useRef } from 'react'
 import { LANDING_ONLY } from '../../landingOnly'
+import { GuestButton } from '../auth/GuestButton'
 import cloud1 from './cloud-1.webp'
 import cloud2 from './cloud-2.webp'
 import cloud3 from './cloud-3.webp'
@@ -40,7 +41,12 @@ export function Closing() {
               <h2 id="closing-title" className="mx-auto max-w-xl font-display text-[2.5rem] leading-tight font-semibold text-balance lg:text-h3">Give your worst answer here first</h2>
             </Reveal>
             <Reveal className="mt-4"><p className="mx-auto max-w-md text-body text-charcoal">Then try it again, with your own words in front of you.</p></Reveal>
-            <Reveal className="mt-8"><StartLink className={BUTTON} /></Reveal>
+            <Reveal className="mt-8">
+              <div className="flex flex-wrap items-start justify-center gap-4 lg:justify-start">
+                <StartLink className={BUTTON} />
+                <GuestButton label="Try a Demo Interview" className="rounded-full border border-ink/30 bg-white px-8.5 py-4 text-body disabled:opacity-60" />
+              </div>
+            </Reveal>
           </RevealGroup>
           <motion.div style={still ? undefined : { y }} role="img" aria-label="A hand holding a phone with an example report: 4.2 out of 5 overall, and a score for each criterion."
             className="relative w-[27rem] shrink-0 justify-self-center max-sm:[zoom:0.72] lg:w-[max(25rem,min((100vh-8rem)*0.654,36vw,34rem))] lg:self-end">

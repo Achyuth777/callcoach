@@ -45,6 +45,10 @@ function statefulBackend(options: { consentRequired?: boolean; signedIn?: boolea
       signedIn = true
       return noContent()
     },
+    'POST /api/v1/auth/guest': () => {
+      signedIn = true
+      return new Response(null, { status: 201 })
+    },
     'POST /api/v1/auth/logout': () => {
       signedIn = false
       return noContent()
@@ -270,5 +274,20 @@ describe('signing in and protected pages', () => {
     fireEvent.click(within(form).getByRole('button', { name: 'Create account' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('An account with this email already exists.')
+  })
+})
+
+describe('continuing as a guest', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('lands on the interview setup, not on the interview list', async () => {
+    resetCsrf()
+    statefulBackend()
+    renderApp('/login')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue as Guest' }))
+
+    expect(await screen.findByRole('heading', { name: 'New interview' })).toBeInTheDocument()
+    expect(currentPath()).toBe('/interviews/new')
   })
 })

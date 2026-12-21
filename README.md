@@ -38,6 +38,7 @@ what to improve.**
 - **Forgot password:** a reset link by email that works once and expires after 30 minutes.
 - **Progress over time:** score trends per interview type, and what to work on next.
 - **Zero cost:** the free tier of the Gemini API and the speech features built into the browser.
+- **Guest demo:** visitors can try one 10-minute interview without an account; limited per address and per day.
 
 | Set up | Report |
 |--------|--------|
@@ -217,6 +218,7 @@ important settings; [backend/.env.example](backend/.env.example) is the template
 | `MAIL_FROM` | empty | For password reset | Sender address verified with Brevo |
 | `MAIL_PROVIDER` | `brevo` | No | `log` prints the email instead; refused in the prod profile |
 | `REQUIRE_EMAIL_VERIFICATION` | `false`, `true` in prod | No | Unconfirmed accounts cannot start interviews |
+| `GUEST_MAX_PER_DAY` | `30` | No | Demo accounts in any 24 hours, for everyone together |
 | `APP_BASE_URL` | `http://localhost:5173` | When hosted | Frontend address used in emailed links |
 | `ALLOWED_ORIGINS` | `http://localhost:5173` | No | Origins allowed to open the interview socket |
 | `LOG_FILE` | `logs/callcoach.log` | No | Log file, relative to `backend/` |
@@ -250,6 +252,7 @@ important settings; [backend/.env.example](backend/.env.example) is the template
 - **Content Security Policy:** the built pages load only the site's own files (plus `blob:` for the textures inside the 3D
   models).
 - **Consent:** you accept a consent screen before your first interview.
+- **Guest demo:** temporary accounts, 3 an hour per address and a daily cap for everyone, deleted with their data after a day.
 - **No audio** is stored or sent to the CallCoach backend. Only text reaches Gemini. In Chrome and Edge, speech recognition can
   send audio to the browser's maker.
 - **Your answers go to Google.** On the Gemini free tier, Google may use them to improve its products. Avoid sharing personal

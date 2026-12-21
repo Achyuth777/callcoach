@@ -30,12 +30,14 @@ class AuthRateLimitFilter extends OncePerRequestFilter {
     static final String FORGOT_PATH = "/api/v1/auth/password/forgot";
     static final String RESET_PATH = "/api/v1/auth/password/reset";
     static final String VERIFY_PATH = "/api/v1/auth/email/verify";
+    static final String GUEST_PATH = "/api/v1/auth/guest";
 
     private final TokenBucketRateLimiter loginLimiter;
     private final TokenBucketRateLimiter registerLimiter;
     private final TokenBucketRateLimiter sessionLimiter;
     private final TokenBucketRateLimiter forgotLimiter;
     private final TokenBucketRateLimiter resetLimiter;
+    private final TokenBucketRateLimiter guestLimiter;
     private final HandlerExceptionResolver exceptionResolver;
 
     AuthRateLimitFilter(AuthProperties properties, HandlerExceptionResolver exceptionResolver) {
@@ -45,6 +47,7 @@ class AuthRateLimitFilter extends OncePerRequestFilter {
         this.sessionLimiter = new TokenBucketRateLimiter(properties.newSessionsPerMinute(), Duration.ofMinutes(1), clock);
         this.forgotLimiter = new TokenBucketRateLimiter(properties.resetRequestsPerHour(), Duration.ofHours(1), clock);
         this.resetLimiter = new TokenBucketRateLimiter(properties.loginAttemptsPerMinute(), Duration.ofMinutes(1), clock);
+        this.guestLimiter = new TokenBucketRateLimiter(properties.guestSessionsPerHour(), Duration.ofHours(1), clock);
         this.exceptionResolver = exceptionResolver;
     }
 
@@ -75,6 +78,9 @@ class AuthRateLimitFilter extends OncePerRequestFilter {
             }
             if (path.equals(REGISTER_PATH)) {
                 return registerLimiter;
+            }
+            if (path.equals(GUEST_PATH)) {
+                return guestLimiter;
             }
             if (path.equals(FORGOT_PATH)) {
                 return forgotLimiter;

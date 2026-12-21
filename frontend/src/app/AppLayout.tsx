@@ -3,13 +3,14 @@ import { Link, NavLink, Outlet } from 'react-router'
 import { PhoneNotice } from '../components/PhoneNotice'
 import { SkipLink } from '../components/SkipLink'
 import { useAuth } from '../features/auth/useAuth'
+import { GuestBanner } from './GuestBanner'
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
   `rounded-md px-3 py-1.5 text-sm font-medium ${isActive ? 'bg-indigo-50 text-indigo-800' : 'text-slate-700 hover:bg-slate-100'}`
 
 /** Header and navigation around every signed-in page. */
 export function AppLayout() {
-  const { signOut } = useAuth()
+  const { signOut, state } = useAuth()
   const [pending, setPending] = useState(false)
   const [signOutFailed, setSignOutFailed] = useState(false)
   const main = useRef<HTMLElement>(null)
@@ -45,6 +46,7 @@ export function AppLayout() {
           </nav>
         </div>
       </header>
+      {state.status === 'signedIn' && state.user.guest && <GuestBanner />}
       <main ref={main} tabIndex={-1} className="mx-auto max-w-3xl p-6 outline-none">
         {signOutFailed && (
           <p role="alert" className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
