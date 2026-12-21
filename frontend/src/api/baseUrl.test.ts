@@ -22,6 +22,13 @@ afterEach(() => {
 })
 
 describe('VITE_API_BASE_URL', () => {
+  it('keeps requests on the page origin behind a proxy, with the socket on the backend', async () => {
+    vi.stubEnv('VITE_API_VIA_PROXY', 'true')
+    const { calls, socket } = await load('https://api.example.com')
+    expect(calls.map(([url]) => url)).toEqual(['/api/v1/auth/me', '/actuator/health'])
+    expect(socket).toBe('wss://api.example.com/api/v1/interviews/a%20b/live')
+  })
+
   it('uses the page origin when unset', async () => {
     const { calls, socket } = await load('')
     expect(calls.map(([url]) => url)).toEqual(['/api/v1/auth/me', '/actuator/health'])

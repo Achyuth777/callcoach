@@ -366,6 +366,33 @@
         "tags" : [ "evaluation-controller" ]
       }
     },
+    "/api/v1/interviews/{id}/live-ticket" : {
+      "post" : {
+        "operationId" : "ticket",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LiveTicket"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "live-ticket-controller" ]
+      }
+    },
     "/api/v1/interviews/{id}/transcript" : {
       "get" : {
         "operationId" : "transcript",
@@ -889,6 +916,14 @@
           "type" : {
             "type" : "string",
             "enum" : [ "TECHNICAL", "HR", "BEHAVIOURAL", "SYSTEM_DESIGN" ]
+          }
+        }
+      },
+      "LiveTicket" : {
+        "type" : "object",
+        "properties" : {
+          "ticket" : {
+            "type" : "string"
           }
         }
       },

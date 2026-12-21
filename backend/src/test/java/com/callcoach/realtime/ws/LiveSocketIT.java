@@ -160,12 +160,55 @@ class LiveSocketIT {
         assertThat(registry.find(UUID.fromString(id))).isEmpty();
     }
 
+    @Test
+    void aTicketOpensTheSocketOnceWithoutACookie() throws Exception {
+        TestBrowser browser = new TestBrowser(mvc);
+        browser.signUp(consent.currentVersion());
+        String id = createInterview(browser);
+        String other = createInterview(browser);
+        String path = id + "/live?ticket=" + ticket(browser, id);
+
+        Client client = open(null, ORIGIN, path);
+        client.next("session.snapshot");
+        client.close();
+
+        assertThatThrownBy(() -> open(null, ORIGIN, path)).hasStackTraceContaining("[401]");
+        String forThis = ticket(browser, id);
+        assertThatThrownBy(() -> open(null, ORIGIN, other + "/live?ticket=" + forThis))
+                .hasStackTraceContaining("[401]");
+        String beforeSignOut = ticket(browser, id);
+        browser.mutate(post("/api/v1/auth/logout"), null).andExpect(status().isNoContent());
+        assertThatThrownBy(() -> open(null, ORIGIN, id + "/live?ticket=" + beforeSignOut))
+                .hasStackTraceContaining("[401]");
+    }
+
+    @Test
+    void someoneElsesInterviewGetsNoTicket() throws Exception {
+        TestBrowser owner = new TestBrowser(mvc);
+        owner.signUp(consent.currentVersion());
+        String id = createInterview(owner);
+        TestBrowser stranger = new TestBrowser(mvc);
+        stranger.signUp(consent.currentVersion());
+
+        stranger.mutate(post("/api/v1/interviews/" + id + "/live-ticket"), null).andExpect(status().isNotFound());
+    }
+
+    private static String ticket(TestBrowser browser, String id) throws Exception {
+        String body = browser.mutate(post("/api/v1/interviews/" + id + "/live-ticket"), null)
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        return JsonPath.read(body, "$.ticket");
+    }
+
     private void assertRefused(String sessionId, String origin, String id, String status) {
         assertThatThrownBy(() -> connect(sessionId, origin, id))
                 .hasStackTraceContaining("[" + status + "]");
     }
 
     private Client connect(String sessionId, String origin, String interviewId) throws Exception {
+        return open(sessionId, origin, interviewId + "/live");
+    }
+
+    private Client open(String sessionId, String origin, String path) throws Exception {
         WebSocketHttpHeaders headers = new WebSocketHttpHeaders();
         headers.add("Origin", origin);
         if (sessionId != null) {
@@ -173,7 +216,7 @@ class LiveSocketIT {
         }
         Client client = new Client();
         client.socket = new StandardWebSocketClient()
-                .execute(client, headers, URI.create("ws://localhost:" + port + "/api/v1/interviews/" + interviewId + "/live"))
+                .execute(client, headers, URI.create("ws://localhost:" + port + "/api/v1/interviews/" + path))
                 .get(10, TimeUnit.SECONDS);
         return client;
     }

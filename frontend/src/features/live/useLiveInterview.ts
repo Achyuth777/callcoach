@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { LiveConnection, liveUrl } from './liveConnection'
+import { LiveConnection, ticketedUrl } from './liveConnection'
 import { clockRuns, initialLiveState, liveReducer } from './liveState'
 import { MAX_ANSWER_CHARS, type ClientMessage, type ServerMessage } from './protocol'
 import { ResponseTimer, type AnswerInfo, type TurnTiming } from './responseTiming'
@@ -59,7 +59,7 @@ export function useLiveInterview(
       onSentenceStart: (_turnId, text) => observer.current?.sentence(text),
       onWord: ({ word }) => observer.current?.word(word),
     })
-    const live = new LiveConnection(liveUrl(interviewId), {
+    const live = new LiveConnection(() => ticketedUrl(interviewId), {
       onStatus: (status) => dispatch({ kind: 'connection', status }),
       onMessage: (message) => {
         dispatch({ kind: 'server', message })

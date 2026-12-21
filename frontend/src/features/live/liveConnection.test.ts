@@ -72,6 +72,22 @@ describe('LiveConnection', () => {
     expect(FakeWebSocket.instances.map((s) => s.url)).not.toContain('ws://test/other')
   })
 
+  it('asks for the address before every connect, and tries again when that fails', async () => {
+    let asked = 0
+    const other = new LiveConnection(
+      () => (++asked === 1 ? Promise.reject(new Error('offline')) : Promise.resolve(`ws://test/t${asked}`)),
+      { onMessage: () => {}, onStatus: () => {} },
+    )
+    other.open()
+    await vi.advanceTimersByTimeAsync(1_100)
+    expect(FakeWebSocket.latest().url).toBe('ws://test/t2')
+
+    FakeWebSocket.latest().drop()
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(FakeWebSocket.latest().url).toBe('ws://test/t3')
+    other.close()
+  })
+
   it('sends nothing while disconnected', () => {
     FakeWebSocket.latest().drop()
     expect(connection.send({ type: 'session.end' })).toBe(false)

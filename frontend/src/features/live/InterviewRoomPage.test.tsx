@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { accessibilityProblems } from '../../test/axe'
-import { fakeBackend } from '../../test/fakeBackend'
+import { csrfRoute, fakeBackend } from '../../test/fakeBackend'
 import { FakeRecognition, FakeSpeechSynthesis, fakeVoice } from '../../test/fakeSpeech'
 import { FakeWebSocket } from '../../test/fakeWebSocket'
 import { AvatarController } from '../avatar/avatarController'
@@ -25,7 +25,11 @@ const interview: Interview = {
 }
 
 async function openRoom(status: Interview['status'] = 'CREATED', heading = 'Behavioural interview') {
-  fakeBackend({ 'GET /api/v1/interviews/i1': () => Response.json({ ...interview, status }) })
+  fakeBackend({
+    'GET /api/v1/interviews/i1': () => Response.json({ ...interview, status }),
+    'GET /api/v1/auth/csrf': csrfRoute,
+    'POST /api/v1/interviews/i1/live-ticket': () => Response.json({ ticket: 't1' }),
+  })
   render(
     <MemoryRouter initialEntries={['/interviews/i1/live']}>
       <Routes>
@@ -228,7 +232,7 @@ describe('InterviewRoomPage', () => {
   it('runs a text interview: start, read, answer, retry, end', async () => {
     await openRoom()
     await connect()
-    expect(FakeWebSocket.latest().url).toMatch(/\/api\/v1\/interviews\/i1\/live$/)
+    expect(FakeWebSocket.latest().url).toMatch(/\/api\/v1\/interviews\/i1\/live\?ticket=t1$/)
     server({ type: 'session.snapshot', state: 'READY', turns: [], elapsedSeconds: 0, remainingSeconds: 600 })
 
     fireEvent.click(screen.getByRole('button', { name: 'Start interview' }))
