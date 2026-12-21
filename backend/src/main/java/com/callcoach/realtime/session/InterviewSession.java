@@ -25,6 +25,7 @@ import com.callcoach.interview.domain.EmailNotVerifiedException;
 import com.callcoach.interview.domain.DailyLimitReachedException;
 import com.callcoach.interview.domain.InterviewNotStartableException;
 import com.callcoach.realtime.RealtimeProperties;
+import com.callcoach.user.domain.GuestRestrictionException;
 import com.callcoach.realtime.plan.ControlLineFilter;
 import com.callcoach.realtime.plan.InterviewControl;
 import com.callcoach.realtime.plan.QuestionPlan;
@@ -282,6 +283,9 @@ public final class InterviewSession {
             return;
         } catch (InterviewNotStartableException e) {
             handle(new SessionEvent.StartRejected("PROTOCOL", false, "This interview has already been started."));
+            return;
+        } catch (GuestRestrictionException e) {
+            handle(new SessionEvent.StartRejected("DAILY_LIMIT", false, e.getMessage()));
             return;
         } catch (EmailNotVerifiedException e) {
             handle(new SessionEvent.StartRejected("PROTOCOL", false, "Please confirm your email address first."));

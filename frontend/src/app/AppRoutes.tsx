@@ -41,7 +41,7 @@ export function AppRoutes() {
       <Route element={<RequireAuth />}>
         <Route element={<AppLayout />}>
           <Route path="interviews" element={<HistoryPage />} />
-          <Route path="interviews/new" element={<SetupPage />} />
+          <Route path="interviews/new" element={<Setup />} />
           <Route path="interviews/:id" element={<InterviewPage />} />
           <Route path="interviews/:id/live" element={<InterviewRoomPage />} />
           <Route path="interviews/:id/report" element={<ReportPage />} />
@@ -55,6 +55,11 @@ export function AppRoutes() {
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   )
+}
+
+function Setup() {
+  const { state } = useAuth()
+  return <SetupPage guest={state.status === 'signedIn' && state.user.guest} />
 }
 
 function Account() {

@@ -2,6 +2,7 @@ import { motion, MotionConfig } from 'motion/react'
 import { useRef } from 'react'
 import { PageHeading } from '../../components/PageHeading'
 import { PhoneNotice } from '../../components/PhoneNotice'
+import { GuestButton } from '../auth/GuestButton'
 import { PublicFooter, PublicHeader } from '../../components/PublicFrame'
 import { SkipLink } from '../../components/SkipLink'
 import { LANDING_ONLY } from '../../landingOnly'
@@ -82,6 +83,7 @@ function Hero() {
           </motion.p>
           <motion.div variants={HERO_PART} className="mt-8 flex flex-wrap justify-center gap-4 sm:gap-5">
             <StartLink className={BUTTON_LIGHT} />
+            <GuestButton label="Try a Demo Interview" className="rounded-full border border-white/40 bg-white/5 px-8.5 py-4 text-body disabled:opacity-60" />
             <motion.a href="#how-it-works" {...ROLLING} className="inline-flex items-center rounded-full border border-white/40 bg-white/5 px-8.5 py-4 text-body"><RollingText>See how it works</RollingText></motion.a>
           </motion.div>
         </div>

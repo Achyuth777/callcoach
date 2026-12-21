@@ -1,5 +1,7 @@
 package com.callcoach.auth.api;
 
+import com.callcoach.user.domain.UserService;
+import com.callcoach.user.domain.GuestRestrictionException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -26,6 +28,9 @@ public class PasswordResetController {
     @PostMapping("/forgot")
     @ResponseStatus(HttpStatus.ACCEPTED)
     public void forgot(@Valid @RequestBody ForgotPasswordRequest request) {
+        if (UserService.normalizeEmail(request.email()).endsWith(UserService.GUEST_DOMAIN)) {
+            throw new GuestRestrictionException("Demo accounts have no password to reset.");
+        }
         resets.requestLink(request.email());
     }
 

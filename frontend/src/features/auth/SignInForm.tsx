@@ -4,6 +4,7 @@ import { PageHeading } from '../../components/PageHeading'
 import { TextField } from '../../components/TextField'
 import { useFocusFirstError } from '../../components/useFocusFirstError'
 import { NO_ERRORS, toFormErrors } from './formErrors'
+import { GuestButton } from './GuestButton'
 import { useAuth } from './useAuth'
 
 export function SignInForm() {
@@ -63,6 +64,8 @@ export function SignInForm() {
       >
         {pending ? 'Signing in…' : 'Sign in'}
       </button>
+      <GuestButton label="Continue as Guest"
+        className="w-full rounded-full border border-slate-400 px-4 py-3 font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-60" />
       <p className="text-sm text-slate-600">
         New here?{' '}
         <Link to="/register" state={returnState} className="font-medium text-indigo-700 underline">Create an account</Link>

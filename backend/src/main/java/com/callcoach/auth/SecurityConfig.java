@@ -78,7 +78,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, AuthRateLimitFilter.CSRF_PATH).permitAll()
                         .requestMatchers(HttpMethod.POST, AuthRateLimitFilter.LOGIN_PATH, AuthRateLimitFilter.REGISTER_PATH,
                                 AuthRateLimitFilter.FORGOT_PATH, AuthRateLimitFilter.RESET_PATH,
-                                AuthRateLimitFilter.VERIFY_PATH)
+                                AuthRateLimitFilter.VERIFY_PATH, AuthRateLimitFilter.GUEST_PATH)
                         .permitAll()
                         .requestMatchers("/actuator/health", "/error").permitAll()
                         // The handshake interceptor requires a session or a one-time ticket.

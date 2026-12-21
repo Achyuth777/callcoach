@@ -1,5 +1,7 @@
 package com.callcoach.interview.domain;
 
+import com.callcoach.user.domain.GuestRestrictionException;
+import java.time.Instant;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
@@ -37,6 +39,9 @@ public class InterviewService {
 
     private final InterviewRepository interviews;
     private final UserRepository users;
+    private static final int GUEST_MINUTES = 10;
+    private static final Duration GUEST_WINDOW = Duration.ofHours(2);
+
     private final UserService userService;
     private final PersonaCatalog personas;
     private final DailyInterviewQuota quota;
@@ -77,12 +82,27 @@ public class InterviewService {
         if (userService.consentRequired(user)) {
             throw new ConsentRequiredException();
         }
+        if (user.isGuest()) {
+            checkGuestMayCreate(user, spec);
+        }
         quota.checkAvailable(userId, user.getDailyInterviewLimit());
         TokenBucketRateLimiter.Decision decision = createLimiter.tryAcquire(userId.toString());
         if (!decision.allowed()) {
             throw new RateLimitExceededException(decision.retryAfterSeconds());
         }
         return interviews.save(new Interview(userId, spec, clock.instant()));
+    }
+
+    private void checkGuestMayCreate(User user, InterviewSpec spec) {
+        if (spec.durationMinutes() != GUEST_MINUTES) {
+            throw new GuestRestrictionException("Demo interviews are " + GUEST_MINUTES + " minutes long.");
+        }
+        if (user.getCreatedAt().plus(GUEST_WINDOW).isBefore(clock.instant())) {
+            throw new GuestRestrictionException("This demo has expired. Create an account to keep practising.");
+        }
+        if (interviews.countByUserIdAndCreatedAtGreaterThanEqual(user.getId(), Instant.EPOCH) > 0) {
+            throw new GuestRestrictionException("The demo includes one interview. Create an account to practise more.");
+        }
     }
 
     /**
@@ -98,6 +118,10 @@ public class InterviewService {
         }
         if (userService.consentRequired(user)) {
             throw new ConsentRequiredException();
+        }
+        // Once ever: the daily limit alone would allow another one after midnight.
+        if (user.isGuest() && ledger.interviewStartsSince(userId, Instant.EPOCH) > 0) {
+            throw new GuestRestrictionException("The demo includes one interview. Create an account to practise more.");
         }
         Interview interview = interviews.findOwnedForUpdate(interviewId, userId)
                 .orElseThrow(InterviewNotFoundException::new);

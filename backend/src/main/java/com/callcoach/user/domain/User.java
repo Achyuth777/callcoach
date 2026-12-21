@@ -44,6 +44,9 @@ public class User {
     @Column(name = "email_verified_at")
     private Instant emailVerifiedAt;
 
+    @Column(name = "is_guest", nullable = false, updatable = false)
+    private boolean isGuest;
+
     @Column(name = "daily_interview_limit", nullable = false)
     private int dailyInterviewLimit = 3;
 
@@ -61,6 +64,15 @@ public class User {
         this.email = email;
         this.passwordHash = passwordHash;
         this.displayName = displayName;
+    }
+
+    /** A demo visitor: one interview, deleted after a day. Its address is never emailed, so it counts as verified. */
+    public static User guest(String email, String passwordHash, Instant now) {
+        User user = new User(email, passwordHash, "Guest");
+        user.isGuest = true;
+        user.dailyInterviewLimit = 1;
+        user.emailVerifiedAt = now;
+        return user;
     }
 
     @PrePersist
@@ -97,6 +109,7 @@ public class User {
         return version.equals(consentVersion);
     }
 
+    public boolean isGuest() { return isGuest; }
     public UUID getId() { return id; }
     public String getEmail() { return email; }
     public String getPasswordHash() { return passwordHash; }

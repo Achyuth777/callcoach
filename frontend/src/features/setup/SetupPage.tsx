@@ -18,7 +18,7 @@ import {
 import { formatDate } from '../interviews/labels'
 
 /** FR-10, FR-11, FR-13: choose the interview, see today's allowance, create it. */
-export function SetupPage() {
+export function SetupPage({ guest = false }: { guest?: boolean }) {
   const { resource, reload } = useResource('setup', () => Promise.all([fetchOptions(), fetchUsage()]))
 
   return (
@@ -29,19 +29,22 @@ export function SetupPage() {
       </div>
       {resource.status === 'loading' && <Loading />}
       {resource.status === 'error' && <LoadError error={resource.error} onRetry={reload} />}
-      {resource.status === 'ready' && <SetupForm options={resource.data[0]} usage={resource.data[1]} />}
+      {resource.status === 'ready' && <SetupForm options={resource.data[0]} usage={resource.data[1]} guest={guest} />}
     </div>
   )
 }
 
-function SetupForm({ options, usage }: { options: InterviewOptions; usage: Usage }) {
+/** The only length a demo interview can have; the server insists on it too. */
+const GUEST_MINUTES = 10
+
+function SetupForm({ options, usage, guest }: { options: InterviewOptions; usage: Usage; guest: boolean }) {
   const navigate = useNavigate()
   const [form, setForm] = useState<NewInterview>({
     type: options.types[0].value as NewInterview['type'],
     targetRole: '',
     seniority: 'MID',
     difficulty: 'STANDARD',
-    durationMinutes: options.durationsMinutes.includes(20) ? 20 : options.durationsMinutes[0],
+    durationMinutes: guest ? GUEST_MINUTES : options.durationsMinutes.includes(20) ? 20 : options.durationsMinutes[0],
     personaKey: options.personas[0]?.key ?? '',
   })
   const [errors, setErrors] = useState<FormErrors>(NO_ERRORS)
@@ -70,7 +73,9 @@ function SetupForm({ options, usage }: { options: InterviewOptions; usage: Usage
     <form ref={formRef} aria-label="New interview" onSubmit={(e) => void submit(e)} noValidate
       className="flex flex-col gap-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
       <p className={`text-sm ${left === 0 ? 'font-medium text-red-700' : 'text-slate-600'}`} role="note">
-        {left === 0
+        {left === 0 && guest
+          ? 'You have used your demo interview. Create an account to practise more.'
+          : left === 0
           ? `You have used all ${usage.dailyInterviewLimit} interviews for today. The limit resets at midnight Pacific time.`
           : `${left} of ${usage.dailyInterviewLimit} interviews left today.`}
       </p>
@@ -104,7 +109,12 @@ function SetupForm({ options, usage }: { options: InterviewOptions; usage: Usage
 
       <RadioGroup legend="Duration" columns={4} value={form.durationMinutes} onChange={(v) => set('durationMinutes', v)}
         error={errors.fields.durationMinutes}
-        options={options.durationsMinutes.map((m) => ({ value: m, label: `${m} min` }))} />
+        options={options.durationsMinutes.filter((m) => !guest || m === GUEST_MINUTES).map((m) => ({ value: m, label: `${m} min` }))} />
+      {guest && (
+        <p className="-mt-4 text-sm text-slate-600">
+          Demo interviews are 10 minutes, to share the free AI quota. An account unlocks longer ones.
+        </p>
+      )}
 
       <RadioGroup legend="Interviewer" value={form.personaKey} onChange={(v) => set('personaKey', v)}
         error={errors.fields.personaKey}

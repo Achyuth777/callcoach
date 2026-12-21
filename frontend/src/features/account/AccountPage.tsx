@@ -29,7 +29,7 @@ export function AccountPage({ user }: { user: Me }) {
       <section className="flex flex-col gap-2">
         <PageHeading title="Account" />
         <p className="text-sm text-slate-600">
-          Signed in as <strong>{user.displayName}</strong> ({user.email})
+          Signed in as <strong>{user.displayName}</strong>{user.guest ? ', a demo account that is deleted within a day.' : ` (${user.email})`}
         </p>
         <BackendStatus />
       </section>
@@ -42,7 +42,7 @@ export function AccountPage({ user }: { user: Me }) {
 
       {user.admin && <AiUsage />}
 
-      <section className="rounded-xl border border-red-200 bg-white p-6 shadow-sm">
+      {!user.guest && <section className="rounded-xl border border-red-200 bg-white p-6 shadow-sm">
         <h2 className="font-semibold text-red-800">Delete account</h2>
         <p className="mt-1 text-sm text-slate-600">
           Permanently deletes your account, your interviews and your feedback, and signs you out everywhere.
@@ -50,7 +50,7 @@ export function AccountPage({ user }: { user: Me }) {
         </p>
         <ConfirmButton label="Delete my account" question="Delete your account and everything in it?"
           confirmLabel="Yes, delete everything" disabled={pending} onConfirm={() => void run(removeAccount)} className="mt-4" />
-      </section>
+      </section>}
     </div>
   )
 }
