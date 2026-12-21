@@ -49,6 +49,8 @@ function server(...messages: ServerMessage[]) {
 
 const sent = () => FakeWebSocket.latest().sent
 
+const openSettings = () => fireEvent.click(screen.getByRole('button', { name: 'Audio settings' }))
+
 /** The room connects one tick after it mounts. */
 async function connect() {
   await waitFor(() => expect(FakeWebSocket.instances).toHaveLength(1))
@@ -84,6 +86,7 @@ describe('InterviewRoomPage', () => {
       synth.finishNext()
     })
     expect(sent()).toContainEqual({ type: 'playback.finished', turnId: '0' })
+    openSettings()
     expect(screen.getByRole('combobox', { name: 'Voice' })).toHaveDisplayValue('Automatic (Zira)')
     expect(screen.queryByRole('option', { name: 'Hemant' })).not.toBeInTheDocument()
   })
@@ -163,6 +166,9 @@ describe('InterviewRoomPage', () => {
       { type: 'state', value: 'THINKING' },
       { type: 'interviewer.text', turnId: '2', delta: 'Next?' },
     )
+    expect(screen.queryByText(/Response time:/)).not.toBeInTheDocument()
+    openSettings()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Show diagnostics' }))
     expect(screen.getByText(/Response time: \d+\.\d s last reply/)).toBeInTheDocument()
     expect(screen.getByText('typed answer')).toBeInTheDocument()
   })
@@ -175,6 +181,7 @@ describe('InterviewRoomPage', () => {
     server({ type: 'interviewer.text', turnId: '0', delta: 'Tell me about a project? ' })
     server({ type: 'interviewer.text_end', turnId: '0', control: 'next_question' }, { type: 'state', value: 'INTERVIEWER_SPEAKING' })
     expect(screen.getByRole('status')).toHaveTextContent('Priya is speaking')
+    openSettings()
     fireEvent.click(screen.getByRole('checkbox', { name: 'Show captions' }))
     expect(screen.queryByText('Tell me about a project?')).not.toBeInTheDocument()
     expect(screen.getByText(/Captions are hidden/)).toBeInTheDocument()
@@ -190,6 +197,7 @@ describe('InterviewRoomPage', () => {
     await connect()
     server({ type: 'session.snapshot', state: 'READY', turns: [], elapsedSeconds: 0, remainingSeconds: 600 })
     expect(screen.getByText(/animated interviewer can't be shown/)).toBeInTheDocument()
+    openSettings()
     fireEvent.click(screen.getByRole('checkbox', { name: 'Reduce motion' }))
     fireEvent.click(screen.getByRole('checkbox', { name: 'Show the interviewer' }))
     expect(screen.queryByText(/animated interviewer can't be shown/)).not.toBeInTheDocument()
@@ -225,6 +233,7 @@ describe('InterviewRoomPage', () => {
     await openRoom()
     await connect()
     server({ type: 'session.snapshot', state: 'READY', turns: [], elapsedSeconds: 0, remainingSeconds: 600 })
+    openSettings()
     fireEvent.click(screen.getByRole('checkbox', { name: "Speak the interviewer's replies" }))
     expect(JSON.parse(localStorage.getItem('callcoach.voice.v1') ?? '{}')).toMatchObject({ enabled: false, voiceURI: null })
   })
@@ -322,6 +331,28 @@ describe('InterviewRoomPage', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('Reconnecting')
     expect(screen.getByLabelText('Your answer')).toHaveAttribute('readonly')
+  })
+
+  it('keeps audio settings out of the way until asked for, and Escape returns to the button', async () => {
+    new FakeSpeechSynthesis().install()
+    FakeRecognition.install()
+    await openRoom()
+    await connect()
+    server({ type: 'session.snapshot', state: 'READY', turns: [], elapsedSeconds: 0, remainingSeconds: 600 })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+
+    openSettings()
+    const panel = screen.getByRole('dialog', { name: 'Audio settings' })
+    expect(panel).toHaveFocus()
+    expect(screen.getByRole('combobox', { name: 'Pause that ends your answer' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Show diagnostics' }))
+    expect(screen.getByText(/Response times appear after your first answer/)).toBeInTheDocument()
+    expect(await accessibilityProblems()).toEqual([])
+
+    fireEvent.keyDown(panel, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Audio settings' })).toHaveFocus()
   })
 
   it('an ended interview cannot be entered again', async () => {

@@ -57,6 +57,23 @@
   font-family: var(--font-body);
   font-weight: 500;
 }
+/* The live call: the same studio with the lights down. Shared components keep their slate and indigo names. */
+.studio.studio-dark {
+  --color-indigo-600: #fff;
+  --color-indigo-700: #fff;
+  --color-slate-900: #fff;
+  --color-slate-800: #e8e8e8;
+  --color-slate-700: #d4d4d4;
+  --color-slate-600: var(--color-silver);
+  --color-slate-500: #9a9d9d;
+  background: var(--color-ink);
+  color: #fff;
+  color-scheme: dark;
+}
+/* The call dock stays on screen: what is focused must not end up behind it (WCAG 2.4.11). */
+html:has(.studio-dark) {
+  scroll-padding-bottom: 9rem;
+}
 @layer base {
   .studio p {
     text-wrap: pretty;

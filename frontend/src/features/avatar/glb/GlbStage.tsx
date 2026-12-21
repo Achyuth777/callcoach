@@ -18,7 +18,28 @@ export interface AvatarStageProps {
   onFps?: (fps: number) => void
 }
 
-const BACKDROP = { background: 'radial-gradient(ellipse at 50% 40%, #3a332b 0%, #1e1d1b 45%, #131515 80%)' }
+/**
+ * The studio behind the interviewer, all drawn by the browser (no images): an ember glow on ink, two soft light
+ * panels on a far wall, and a vignette. The canvas in front of it is transparent.
+ */
+const BACKDROP = {
+  background: [
+    'radial-gradient(120% 90% at 50% 45%, transparent 45%, rgb(0 0 0 / 0.6) 100%)',
+    'radial-gradient(14% 46% at 14% 38%, rgb(255 152 3 / 0.22), transparent 100%)',
+    'radial-gradient(10% 38% at 86% 32%, rgb(255 76 0 / 0.20), transparent 100%)',
+    'linear-gradient(90deg, transparent 27%, rgb(255 255 255 / 0.035) 29% 37%, transparent 39% 61%, rgb(255 255 255 / 0.025) 63% 71%, transparent 73%)',
+    'radial-gradient(62% 75% at 38% 38%, #a84408 0%, #5c2007 40%, #240c05 70%, transparent 100%)',
+    '#131515',
+  ].join(', '),
+}
+
+/** A shadow and a warm bounce of light below the interviewer. */
+const FLOOR = {
+  background: [
+    'radial-gradient(42% 60% at 50% 100%, rgb(0 0 0 / 0.6), transparent 100%)',
+    'radial-gradient(70% 100% at 50% 115%, rgb(255 76 0 / 0.28), transparent 100%)',
+  ].join(', '),
+}
 
 function FpsMeter({ onFps }: { onFps: (fps: number) => void }) {
   const state = useRef({ frames: 0, since: 0 })
@@ -66,15 +87,18 @@ function Stage({ controller, avatarKey, label, onUnavailable, onFps }: AvatarSta
   const model = useGlb(avatarKey)
   return (
     <div role="img" aria-label={label} className="relative h-full w-full" style={BACKDROP}>
+      <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1/3" style={FLOOR} />
       <StageErrorBoundary onError={onUnavailable}>
         <Canvas
-          camera={{ position: [0, 1.4, 1.15], fov: 31, near: 0.1, far: 20 }}
+          style={{ position: 'relative' }}
+          camera={{ position: [0, 1.43, 1.24], fov: 31, near: 0.1, far: 20 }}
           dpr={[1, 1.75]}
           gl={{ antialias: true, alpha: true, powerPreference: 'low-power', toneMapping: ACESFilmicToneMapping, outputColorSpace: SRGBColorSpace }}
         >
           {/* Three points: a warm key, a cool rim from behind, and a soft fill. */}
           <directionalLight position={[1, 1.8, 1.6]} color="#ffe3c2" intensity={1.9} />
           <directionalLight position={[-1.4, 2, -1.2]} color="#9ec5ff" intensity={1.6} />
+          <directionalLight position={[1.6, 1.2, -1]} color="#ff8a3d" intensity={0.9} />
           <hemisphereLight args={['#fff4e8', '#2a2f3a', 1]} />
           {model.status === 'ready' && <GlbAvatar rig={model.rig} controller={controller} />}
           {onFps && <FpsMeter onFps={onFps} />}
