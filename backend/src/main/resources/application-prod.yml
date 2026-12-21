@@ -1,0 +1,14 @@
+# Hosted deployment: SPRING_PROFILES_ACTIVE=prod. TLS ends at the host's proxy. Secrets come from the environment.
+spring:
+  datasource:
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:5}   # free Postgres plans allow few connections
+
+server:
+  address: ${SERVER_ADDRESS:0.0.0.0}
+  forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:framework}
+  shutdown: graceful
+
+logging:
+  file:
+    name: ${LOG_FILE:}                       # empty: stdout only, which the host collects

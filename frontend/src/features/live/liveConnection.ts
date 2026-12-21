@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../api/baseUrl'
 import { parseServerMessage, type ClientMessage, type ServerMessage } from './protocol'
 
 export type ConnectionStatus = 'connecting' | 'open' | 'reconnecting' | 'closed' | 'replaced' | 'signedOut' | 'lost'
@@ -14,10 +15,12 @@ const CLOSE_NORMAL = 1000
 const CLOSE_REPLACED = 4001
 const CLOSE_SIGNED_OUT = 4002
 
-/** The socket URL on the page's own origin (Vite proxies it to the backend in development). */
+/** The socket URL: on `VITE_API_BASE_URL` when set, else the page's own origin (Vite proxies it in development). */
 export function liveUrl(interviewId: string, location: Location = window.location): string {
   const scheme = location.protocol === 'https:' ? 'wss' : 'ws'
-  return `${scheme}://${location.host}/api/v1/interviews/${encodeURIComponent(interviewId)}/live`
+  // https -> wss, http -> ws
+  const origin = API_BASE_URL ? API_BASE_URL.replace(/^http/, 'ws') : `${scheme}://${location.host}`
+  return `${origin}/api/v1/interviews/${encodeURIComponent(interviewId)}/live`
 }
 
 /**

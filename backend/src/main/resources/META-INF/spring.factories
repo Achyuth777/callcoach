@@ -1,2 +1,4 @@
 org.springframework.boot.diagnostics.FailureAnalyzer=\
 com.callcoach.common.config.DatabaseFailureAnalyzer
+org.springframework.boot.EnvironmentPostProcessor=\
+com.callcoach.common.config.NeonDatabaseUrl

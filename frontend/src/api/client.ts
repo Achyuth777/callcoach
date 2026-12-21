@@ -1,13 +1,16 @@
 /**
  * Small fetch wrapper for the backend's JSON API (`/api/v1`).
  *
- * - The session lives in an HttpOnly cookie; the browser sends it automatically (same origin via the Vite proxy).
+ * - The session lives in an HttpOnly cookie, sent with every request: same origin (the Vite proxy in development), or
+ *   the backend named by `VITE_API_BASE_URL`, which must allow this origin with credentials.
  * - State-changing requests carry the CSRF token from `GET /auth/csrf`. It is fetched once and reset after
  *   login, logout and account deletion, because the server issues a new one then.
  * - Errors arrive as RFC 9457 Problem Details and are thrown as {@link ApiError}.
  */
 
-const BASE = '/api/v1'
+import { API_BASE_URL } from './baseUrl'
+
+const BASE = `${API_BASE_URL}/api/v1`
 
 export class ApiError extends Error {
   readonly status: number
@@ -72,7 +75,7 @@ async function send(path: string, method: string, body: unknown, mutating: boole
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
-      credentials: 'same-origin',
+      credentials: 'include',
     })
   } catch {
     throw networkError()
@@ -83,7 +86,7 @@ async function getCsrf(): Promise<Csrf> {
   if (csrf) return csrf
   let response: Response
   try {
-    response = await fetch(`${BASE}/auth/csrf`, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+    response = await fetch(`${BASE}/auth/csrf`, { headers: { Accept: 'application/json' }, credentials: 'include' })
   } catch {
     throw networkError()
   }
