@@ -1,5 +1,7 @@
 # CallCoach
 
+[![CI](https://github.com/Achyuth777/callcoach/actions/workflows/ci.yml/badge.svg)](https://github.com/Achyuth777/callcoach/actions/workflows/ci.yml)
+
 **Practise job interviews out loud with a 3D AI interviewer that asks follow-up questions, then shows you, in your own words,
 what to improve.**
 
