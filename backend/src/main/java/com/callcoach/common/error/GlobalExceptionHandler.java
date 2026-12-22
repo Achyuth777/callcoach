@@ -62,9 +62,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return handleExceptionInternal(ex, problem, headers, HttpStatus.BAD_REQUEST, request);
     }
 
+    /**
+     * Same shape as a failed registration for any other reason: the response must not say whether the email is taken.
+     * Field-level validation errors stay specific so a malformed request is still easy to fix.
+     */
     @ExceptionHandler(EmailAlreadyRegisteredException.class)
     public ProblemDetail handleEmailTaken(EmailAlreadyRegisteredException ex) {
-        return problem(HttpStatus.CONFLICT, "Email already registered", "An account with this email already exists.");
+        return problem(HttpStatus.BAD_REQUEST, "Registration failed", "Could not create an account with those details.");
     }
 
     @ExceptionHandler(InvalidPasswordException.class)

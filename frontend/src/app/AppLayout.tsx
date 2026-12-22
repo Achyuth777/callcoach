@@ -32,12 +32,13 @@ export function AppLayout() {
   }
 
   // The call has the whole screen: no navigation to wander off to, and its own dark top bar.
+  // Height is capped to the viewport so the room can pin the dock and scroll the transcript above it.
   if (live) {
     return (
-      <div className="studio studio-dark on-dark min-h-screen">
+      <div className="studio studio-dark on-dark flex h-dvh flex-col overflow-hidden">
         <SkipLink target={main} />
         <PhoneNotice />
-        <main ref={main} tabIndex={-1} className="outline-none">
+        <main ref={main} tabIndex={-1} className="flex min-h-0 flex-1 flex-col overflow-y-auto outline-none">
           <Outlet context={{ guest }} />
         </main>
       </div>

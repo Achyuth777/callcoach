@@ -263,7 +263,7 @@ describe('signing in and protected pages', () => {
       'GET /api/v1/auth/csrf': csrfRoute,
       'GET /api/v1/auth/me': () => problem(401, 'Sign-in required', 'Sign in to continue.'),
       'POST /api/v1/auth/register': () =>
-        problem(409, 'Email already registered', 'An account with this email already exists.'),
+        problem(400, 'Registration failed', 'Could not create an account with those details.'),
     })
     renderApp('/register')
 
@@ -273,7 +273,8 @@ describe('signing in and protected pages', () => {
     type(within(form).getByLabelText('Password'), 'correct horse battery')
     fireEvent.click(within(form).getByRole('button', { name: 'Create account' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('An account with this email already exists.')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not create an account with those details.')
+    expect(screen.getByRole('alert')).not.toHaveTextContent(/already exists/i)
   })
 })
 
