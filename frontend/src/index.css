@@ -72,7 +72,7 @@
 }
 /* The call dock stays on screen: what is focused must not end up behind it (WCAG 2.4.11). */
 html:has(.studio-dark) {
-  scroll-padding-bottom: 9rem;
+  scroll-padding-bottom: 2rem;
 }
 @layer base {
   .studio p {

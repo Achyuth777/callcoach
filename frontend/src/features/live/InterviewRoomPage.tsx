@@ -102,8 +102,8 @@ function Room({ interview }: { interview: Interview }) {
   const [turnPhase] = describeTurn(state, interviewer, voiceBusy, voiceOn, answerMode, spoken.listening)
   const talking = turnPhase === 'speaking' || (turnPhase === 'listening' && spoken.caption !== '')
   return (
-    <div className="flex min-h-screen flex-col gap-4 p-3 sm:p-4 lg:h-screen lg:min-h-160">
-      <header className="flex flex-wrap items-center justify-between gap-3 rounded-[1.75rem] border border-white/10 bg-white/5 px-5 py-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-3 sm:gap-4 sm:p-4 lg:min-h-160">
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-[1.75rem] border border-white/10 bg-white/5 px-5 py-3">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           <Wordmark onDark to="/interviews" />
           <div>
@@ -120,8 +120,9 @@ function Room({ interview }: { interview: Interview }) {
         </div>
       </header>
 
-      <div className="flex flex-1 flex-col gap-4 lg:grid lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_25rem]">
-        <div className="flex flex-col lg:min-h-0">
+      {/* On a phone the stage and answers scroll in this pane; the dock stays in view below them, never on top. */}
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto lg:grid lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-4 lg:overflow-hidden">
+        <div className="flex shrink-0 flex-col lg:min-h-0 lg:shrink">
           <InterviewerPanel controller={avatar} avatarKey={interview.persona.avatarKey} name={interviewer}
             style={interview.persona.style} show={voiceSettings.showAvatar} phase={turnPhase}
             waving={talking && !reduceMotion} micOpen={spoken.listening} typing={answerMode === 'typed'} />
@@ -167,7 +168,7 @@ function Room({ interview }: { interview: Interview }) {
       </div>
 
       <div role="group" aria-label="Call controls"
-        className="sticky bottom-3 z-20 mx-auto flex w-fit max-w-full flex-wrap items-center justify-center gap-2 rounded-4xl border border-white/10 bg-ink p-2 shadow-[0_20px_50px_rgb(0_0_0/0.5)]">
+        className="z-20 mx-auto flex w-fit max-w-full shrink-0 flex-wrap items-center justify-center gap-2 rounded-4xl border border-white/10 bg-ink p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_20px_50px_rgb(0_0_0/0.5)]">
         {state.session === 'READY' && (
           <button type="button" onClick={begin} disabled={state.connection !== 'open'}
             className="rounded-full bg-white px-7 py-3 text-sm font-semibold text-ink hover:bg-mist disabled:opacity-50">

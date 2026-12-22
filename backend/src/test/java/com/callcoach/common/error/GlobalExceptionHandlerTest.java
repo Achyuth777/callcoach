@@ -20,6 +20,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.callcoach.user.domain.EmailAlreadyRegisteredException;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 
@@ -53,6 +55,18 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void duplicateEmailDoesNotRevealThatTheAccountExists() throws Exception {
+        mockMvc.perform(get("/test/email-taken"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.title").value("Registration failed"))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.detail").value("Could not create an account with those details."))
+                .andExpect(content().string(not(containsString("already"))))
+                .andExpect(content().string(not(containsString("exists"))));
+    }
+
+    @Test
     void unexpectedErrorsDoNotLeakInternalMessages() throws Exception {
         mockMvc.perform(get("/test/boom"))
                 .andExpect(status().isInternalServerError())
@@ -75,6 +89,11 @@ class GlobalExceptionHandlerTest {
         @GetMapping("/test/boom")
         String boom() {
             throw new IllegalStateException("secret-internal-detail");
+        }
+
+        @GetMapping("/test/email-taken")
+        String emailTaken() {
+            throw new EmailAlreadyRegisteredException();
         }
     }
 }

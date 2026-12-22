@@ -415,6 +415,24 @@ describe('InterviewRoomPage', () => {
     expect(screen.getByRole('button', { name: 'Audio settings' })).toHaveFocus()
   })
 
+  it('keeps the call controls below a scrollable conversation pane so they cannot cover answers', async () => {
+    await openRoom()
+    await connect()
+    server({ type: 'session.snapshot', state: 'LISTENING', turns: [{ turnId: '0', speaker: 'INTERVIEWER', text: 'Q?' }], elapsedSeconds: 1, remainingSeconds: 599 })
+
+    const dock = screen.getByRole('group', { name: 'Call controls' })
+    const conversation = screen.getByRole('region', { name: 'Conversation' })
+    const answer = screen.getByLabelText('Your answer')
+    const pane = dock.previousElementSibling
+
+    expect(dock.className).toContain('shrink-0')
+    expect(dock.className).not.toContain('sticky')
+    expect(pane).toHaveClass('overflow-y-auto')
+    expect(pane).toContainElement(conversation)
+    expect(pane).toContainElement(answer)
+    expect(pane).not.toContainElement(dock)
+  })
+
   it('an ended interview cannot be entered again', async () => {
     await openRoom('COMPLETED', 'This interview has ended')
     expect(FakeWebSocket.instances).toHaveLength(0)
