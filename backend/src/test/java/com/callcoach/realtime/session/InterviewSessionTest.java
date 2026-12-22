@@ -283,6 +283,27 @@ class InterviewSessionTest {
     }
 
     @Test
+    void reconnectingWhileAReplyStreamsGetsWhatWasSentSoFar() {
+        startAndListen();
+        session.receive(new CandidateAnswered("My answer"));
+        llm.listener.onDelta("Tell me ");
+        session.detach(client);
+        llm.listener.onDelta("about a project ");
+        Recorder again = new Recorder();
+        session.attach(again);
+        llm.stream("you are proud of. <<follow_up>>");
+
+        assertThat(again.all.get(0)).isInstanceOfSatisfying(ServerMessage.Snapshot.class, s -> {
+            assertThat(s.state()).isEqualTo("THINKING");
+            assertThat(s.turns()).last()
+                    .isEqualTo(new ServerMessage.SnapshotTurn("2", "INTERVIEWER", "Tell me about a project ", true));
+        });
+        assertThat(again.texts("2")).isEqualTo("you are proud of. ");
+        assertThat(store.turns.get(store.turns.size() - 1).text())
+                .isEqualTo("Tell me about a project you are proud of.");
+    }
+
+    @Test
     void withoutReconnectingTheSessionIsAbandonedAfterTwoMinutes() {
         startAndListen();
         session.detach(client);

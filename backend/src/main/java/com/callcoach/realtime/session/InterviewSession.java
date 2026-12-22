@@ -480,8 +480,15 @@ public final class InterviewSession {
     }
 
     private ServerMessage.Snapshot snapshot() {
-        List<ServerMessage.SnapshotTurn> list = turns.stream()
-                .map(t -> new ServerMessage.SnapshotTurn(id(t.turnId()), t.speaker().name(), t.text())).toList();
+        List<ServerMessage.SnapshotTurn> list = new ArrayList<>();
+        for (SessionTurn turn : turns) {
+            list.add(new ServerMessage.SnapshotTurn(id(turn.turnId()), turn.speaker().name(), turn.text()));
+        }
+        // A reply in progress is not saved yet, and its earlier deltas are never sent again.
+        if (model.state() == SessionState.THINKING && filter != null && !filter.releasedText().isBlank()) {
+            list.add(new ServerMessage.SnapshotTurn(id(replyTurnId), Speaker.INTERVIEWER.name(),
+                    filter.releasedText(), true));
+        }
         return new ServerMessage.Snapshot(model.state().name(), list, clock.activeSeconds(), remainingSeconds());
     }
 

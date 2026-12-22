@@ -15,7 +15,8 @@ export type ServerMessage =
   | {
       type: 'session.snapshot'
       state: SessionState
-      turns: { turnId: string; speaker: Speaker; text: string }[]
+      /** `streaming`: a reply still being written; the next `interviewer.text` continues it. */
+      turns: { turnId: string; speaker: Speaker; text: string; streaming?: boolean }[]
       elapsedSeconds: number
       remainingSeconds: number
     }

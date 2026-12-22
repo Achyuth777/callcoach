@@ -21,6 +21,21 @@ describe('liveReducer', () => {
     expect(state.remainingSeconds).toBe(600)
   })
 
+  it('continues a reply that was streaming when the connection dropped', () => {
+    const state = run(
+      server({ type: 'interviewer.text', turnId: '2', delta: 'Tell me ' }),
+      server({
+        type: 'session.snapshot', state: 'THINKING', elapsedSeconds: 5, remainingSeconds: 595,
+        turns: [{ turnId: '2', speaker: 'INTERVIEWER', text: 'Tell me about a project ', streaming: true }],
+      }),
+      server({ type: 'interviewer.text', turnId: '2', delta: 'you are proud of.' }),
+      server({ type: 'interviewer.text_end', turnId: '2', control: 'follow_up' }),
+    )
+    expect(state.turns).toEqual([
+      { turnId: '2', speaker: 'INTERVIEWER', text: 'Tell me about a project you are proud of.', streaming: false },
+    ])
+  })
+
   it('replaces a repeated question instead of doubling it', () => {
     const state = run(
       server({ type: 'interviewer.text', turnId: '0', delta: 'Why?' }),

@@ -47,6 +47,8 @@ export class InterviewerVoice {
 
   private turnId: string | null = null
   private buffer = new SentenceBuffer()
+  /** The turn's text so far, to find what a reconnect missed. */
+  private received = ''
   private textEnded = false
   private turnStartedSpeaking = false
   /**
@@ -91,8 +93,16 @@ export class InterviewerVoice {
   /** Streamed text of an interviewer turn. A turn that already ended and starts again is a repeat. */
   append(turnId: string, delta: string): void {
     if (turnId !== this.turnId || this.textEnded) this.startTurn(turnId)
+    this.received += delta
     if (!this.speaking) return
     for (const sentence of this.buffer.push(delta)) this.say(sentence)
+  }
+
+  /** After a reconnect, the text so far of a turn still streaming: speaks only what has not arrived before. */
+  catchUp(turnId: string, text: string): void {
+    const continues = turnId === this.turnId && !this.textEnded && text.startsWith(this.received)
+    if (!continues) this.startTurn(turnId)
+    this.append(turnId, text.slice(this.received.length))
   }
 
   /** The turn's text is complete; it counts as spoken once the queued sentences have played. */
@@ -125,6 +135,7 @@ export class InterviewerVoice {
   private setTurn(turnId: string | null): void {
     const wasBusy = this.turnId !== null
     this.turnId = turnId
+    this.received = ''
     this.turnStartedSpeaking = false
     if (wasBusy !== (turnId !== null)) this.events.onBusyChange?.(turnId !== null)
   }

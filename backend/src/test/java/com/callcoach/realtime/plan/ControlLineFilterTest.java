@@ -52,6 +52,25 @@ class ControlLineFilterTest {
     }
 
     @Test
+    void shiftOperatorsInAQuestionAreSpeech() {
+        ControlLineFilter f = new ControlLineFilter();
+        String spoken = f.accept("What does 1 <") + f.accept("< 3 give, and what does cout << ")
+                + f.accept("x; print?\n<<next_question>>") + f.finish();
+        assertThat(spoken).isEqualTo("What does 1 << 3 give, and what does cout << x; print?\n");
+        assertThat(f.spokenText()).isEqualTo(spoken.strip());
+        assertThat(f.control()).isEqualTo(InterviewControl.NEXT_QUESTION);
+    }
+
+    @Test
+    void anUndecidedEndIsSpokenUnlessItIsACutOffControlLine() {
+        ControlLineFilter code = new ControlLineFilter();
+        assertThat(code.accept("Explain cout << value") + code.finish()).isEqualTo("Explain cout << value");
+        ControlLineFilter cut = new ControlLineFilter();
+        assertThat(cut.accept("Why?\n<<next_que") + cut.finish()).isEqualTo("Why?\n");
+        assertThat(cut.spokenText()).isEqualTo("Why?");
+    }
+
+    @Test
     void endIsRecognised() {
         ControlLineFilter f = new ControlLineFilter();
         f.accept("Thank you for your time. <<end>>");

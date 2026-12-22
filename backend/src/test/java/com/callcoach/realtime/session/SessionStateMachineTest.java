@@ -217,6 +217,29 @@ class SessionStateMachineTest {
     }
 
     @Test
+    void playbackFinishedAfterTheWatchdogIsIgnoredWithoutAnError() {
+        on(new StartSucceeded());
+        on(new ReplyCompleted(0, "Hello?", InterviewControl.FOLLOW_UP));
+        on(new WatchdogFired(1));
+        on(new PlaybackFinished(0));
+        assertThat(model.state()).isEqualTo(SessionState.LISTENING);
+        assertThat(effects).isEmpty();
+    }
+
+    @Test
+    void playbackFinishedAfterAFailedReplyDoesNotHideItsError() {
+        toListening();
+        on(new CandidateAnswered("My answer"));
+        on(new ReplyFailed(2, "Interesting. Tell me", false));
+        on(new PlaybackFinished(2));
+        assertThat(effects).isEmpty();
+        on(new ReplyRetryRequested());
+        assertThat(model.state()).isEqualTo(SessionState.THINKING);
+        on(new PlaybackFinished(2));
+        assertThat(effects).isEmpty();
+    }
+
+    @Test
     void repeatSendsTheLastTurnAgainWithANewWatchdog() {
         toListening();
         on(new RepeatRequested());

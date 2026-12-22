@@ -39,7 +39,12 @@ public sealed interface ServerMessage {
         public String type() { return "session.snapshot"; }
     }
 
-    record SnapshotTurn(String turnId, String speaker, String text) {
+    /** {@code streaming}: the reply is still being written; its next deltas continue this text. Sent only when true. */
+    record SnapshotTurn(String turnId, String speaker, String text,
+            @JsonInclude(JsonInclude.Include.NON_DEFAULT) boolean streaming) {
+        public SnapshotTurn(String turnId, String speaker, String text) {
+            this(turnId, speaker, text, false);
+        }
     }
 
     record Timer(long elapsedSeconds, long remainingSeconds) implements ServerMessage {

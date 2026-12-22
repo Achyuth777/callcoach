@@ -32,6 +32,11 @@ class ServerMessageTest {
         assertThat(snapshot.path("type").asString()).isEqualTo("session.snapshot");
         assertThat(snapshot.path("turns").path(0).path("speaker").asString()).isEqualTo("INTERVIEWER");
         assertThat(snapshot.path("remainingSeconds").asLong()).isEqualTo(600);
+        assertThat(snapshot.path("turns").path(0).has("streaming")).isFalse();
+
+        var streaming = json.readTree(json.writeValueAsString(
+                new ServerMessage.SnapshotTurn("2", "INTERVIEWER", "Tell me ", true)));
+        assertThat(streaming.path("streaming").asBoolean()).isTrue();
 
         var pong = json.readTree(json.writeValueAsString(new ServerMessage.Pong()));
         assertThat(pong.toString()).isEqualTo("{\"type\":\"pong\"}");
