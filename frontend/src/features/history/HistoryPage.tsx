@@ -2,6 +2,7 @@ import { Link, useSearchParams } from 'react-router'
 import { useResource } from '../../api/useResource'
 import { LoadError, Loading } from '../../components/LoadState'
 import { PageHeading } from '../../components/PageHeading'
+import { CARD, CHIP, CHIP_ACTIVE, LINK, PILL_PRIMARY, PILL_SECONDARY, SELECT } from '../../components/studio'
 import { listInterviews, type InterviewList } from '../interviews/interviewsApi'
 import { formatDate, INTERVIEW_TYPES, isInterviewType, STATUS_LABELS, TYPE_LABELS } from '../interviews/labels'
 
@@ -24,15 +25,15 @@ export function HistoryPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <PageHeading title="Your interviews" />
-        <Link to="/interviews/new" className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">
+        <Link to="/interviews/new" className={PILL_PRIMARY}>
           New interview
         </Link>
       </div>
 
       <div className="flex items-center gap-2">
-        <label htmlFor="type-filter" className="text-sm font-medium text-slate-800">Type</label>
+        <label htmlFor="type-filter" className="text-sm font-medium text-ink">Type</label>
         <select id="type-filter" value={type ?? ''} onChange={(e) => show(e.target.value || null, 0)}
-          className="rounded-md border border-slate-500 bg-white px-3 py-1.5 text-sm text-slate-900 shadow-sm">
+          className={SELECT}>
           <option value="">All types</option>
           {INTERVIEW_TYPES.map((t) => (
             <option key={t} value={t}>{TYPE_LABELS[t]}</option>
@@ -52,9 +53,9 @@ export function HistoryPage() {
 function InterviewTable({ list, filtered, onPage }: { list: InterviewList; filtered: boolean; onPage: (page: number) => void }) {
   if (list.items.length === 0 && (list.page > 0 || list.totalItems > 0)) {
     return (
-      <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center">
-        <p className="text-slate-700">No interviews on this page.</p>
-        <button type="button" onClick={() => onPage(0)} className="mt-2 text-sm font-medium text-indigo-700 underline">
+      <div className={`${CARD} p-10 text-center`}>
+        <p className="text-charcoal">No interviews on this page.</p>
+        <button type="button" onClick={() => onPage(0)} className={`mt-3 text-sm ${LINK}`}>
           Back to page 1
         </button>
       </div>
@@ -62,9 +63,9 @@ function InterviewTable({ list, filtered, onPage }: { list: InterviewList; filte
   }
   if (list.items.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center">
-        <p className="text-slate-700">{filtered ? 'No interviews of this type yet.' : 'No interviews yet.'}</p>
-        <Link to="/interviews/new" className="mt-2 inline-block text-sm font-medium text-indigo-700 underline">
+      <div className={`${CARD} p-10 text-center`}>
+        <p className="text-charcoal">{filtered ? 'No interviews of this type yet.' : 'No interviews yet.'}</p>
+        <Link to="/interviews/new" className={`mt-3 inline-block text-sm ${LINK}`}>
           Set up an interview
         </Link>
       </div>
@@ -72,23 +73,23 @@ function InterviewTable({ list, filtered, onPage }: { list: InterviewList; filte
   }
   return (
     <div className="flex flex-col gap-4">
-      <ul aria-label="Interviews" className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white shadow-sm">
+      <ul aria-label="Interviews" className="flex flex-col gap-3">
         {list.items.map((item) => (
           <li key={item.id}>
-            <Link to={`/interviews/${item.id}`} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 hover:bg-slate-50">
+            <Link to={`/interviews/${item.id}`} className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-white px-5 py-4 shadow-float transition-shadow hover:shadow-[0_8px_24px_rgb(19_21_21/0.12)]">
               <span className="flex flex-col">
-                <span className="font-medium text-slate-900">{TYPE_LABELS[item.type]} · {item.targetRole}</span>
-                <span className="text-xs text-slate-600">
+                <span className="font-medium text-ink">{TYPE_LABELS[item.type]} · {item.targetRole}</span>
+                <span className="text-xs text-charcoal">
                   {formatDate(item.createdAt)} · {item.durationMinutes} min · with {item.personaName}
                 </span>
               </span>
               <span className="flex items-center gap-3">
                 {item.overallScore !== null && (
-                  <span className="text-sm text-slate-600">
-                    <span className="font-semibold text-slate-900">{item.overallScore.toFixed(1)}</span> out of 5
+                  <span className="text-sm text-charcoal">
+                    <span className="rounded-full bg-ink px-2.5 py-0.5 font-semibold text-white">{item.overallScore.toFixed(1)}</span> out of 5
                   </span>
                 )}
-                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
+                <span className={item.status === 'IN_PROGRESS' ? CHIP_ACTIVE : CHIP}>
                   {STATUS_LABELS[item.status]}
                 </span>
               </span>
@@ -97,12 +98,12 @@ function InterviewTable({ list, filtered, onPage }: { list: InterviewList; filte
         ))}
       </ul>
       {list.totalPages > 1 && (
-        <nav aria-label="Pages" className="flex items-center gap-3 text-sm">
+        <nav aria-label="Pages" className="flex flex-wrap items-center gap-3 text-sm">
           <button type="button" disabled={list.page === 0} onClick={() => onPage(list.page - 1)}
-            className="rounded-md border border-slate-300 px-3 py-1 disabled:opacity-50">Previous</button>
-          <span className="text-slate-600">Page {list.page + 1} of {list.totalPages}</span>
+            className={`${PILL_SECONDARY} px-4 py-2`}>Previous</button>
+          <span className="text-charcoal">Page {list.page + 1} of {list.totalPages}</span>
           <button type="button" disabled={list.page + 1 >= list.totalPages} onClick={() => onPage(list.page + 1)}
-            className="rounded-md border border-slate-300 px-3 py-1 disabled:opacity-50">Next</button>
+            className={`${PILL_SECONDARY} px-4 py-2`}>Next</button>
         </nav>
       )}
     </div>

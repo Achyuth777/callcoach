@@ -5,6 +5,7 @@ import { useResource } from '../../api/useResource'
 import { Loading, PageError } from '../../components/LoadState'
 import { PageHeading } from '../../components/PageHeading'
 import { ConfirmButton } from '../../components/ConfirmButton'
+import { CARD, CHIP, CHIP_ACTIVE, H2, PILL_PRIMARY } from '../../components/studio'
 import { toFormErrors } from '../auth/formErrors'
 import { deleteInterview, getInterview, getTranscript, type Interview } from './interviewsApi'
 import { formatDate, STATUS_LABELS, TYPE_LABELS } from './labels'
@@ -21,7 +22,7 @@ export function InterviewPage() {
       return (
         <div className="flex flex-col gap-2">
           <PageHeading title="Interview not found" />
-          <Link to="/interviews" className="text-sm font-medium text-indigo-700 underline">Back to your interviews</Link>
+          <Link to="/interviews" className="text-sm font-medium text-ink underline decoration-vivid-orange decoration-2 underline-offset-4">Back to your interviews</Link>
         </div>
       )
     }
@@ -30,7 +31,7 @@ export function InterviewPage() {
   const [interview, transcript] = resource.data
   return (
     <div className="flex flex-col gap-6">
-      <Link to="/interviews" className="text-sm text-indigo-700 underline">← Your interviews</Link>
+      <Link to="/interviews" className="text-sm text-ink underline decoration-vivid-orange decoration-2 underline-offset-4">← Your interviews</Link>
       <Summary interview={interview} />
       <Transcript turns={transcript} />
       <DeleteInterview interview={interview} />
@@ -40,10 +41,10 @@ export function InterviewPage() {
 
 function Summary({ interview }: { interview: Interview }) {
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+    <section className={`${CARD} flex flex-col gap-4 sm:p-8`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <PageHeading title={`${TYPE_LABELS[interview.type]} interview`} tabTitle={`${TYPE_LABELS[interview.type]} interview, ${interview.targetRole}`} />
-        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
+        <span className={interview.status === 'IN_PROGRESS' ? CHIP_ACTIVE : CHIP}>
           {STATUS_LABELS[interview.status]}
         </span>
       </div>
@@ -57,13 +58,13 @@ function Summary({ interview }: { interview: Interview }) {
       </dl>
       {(interview.status === 'CREATED' || interview.status === 'IN_PROGRESS') && (
         <Link to={`/interviews/${interview.id}/live`}
-          className="self-start rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">
+          className={`${PILL_PRIMARY} self-start`}>
           {interview.status === 'CREATED' ? 'Go to the interview room' : 'Rejoin the interview'}
         </Link>
       )}
       {interview.endedAt !== null && (
         <Link to={`/interviews/${interview.id}/report`}
-          className="self-start rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">
+          className={`${PILL_PRIMARY} self-start`}>
           View your report
         </Link>
       )}
@@ -74,8 +75,8 @@ function Summary({ interview }: { interview: Interview }) {
 function Item({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-xs text-slate-600">{label}</dt>
-      <dd className="font-medium text-slate-900">{value}</dd>
+      <dt className="text-xs text-charcoal">{label}</dt>
+      <dd className="font-medium text-ink">{value}</dd>
     </div>
   )
 }
@@ -99,12 +100,12 @@ function DeleteInterview({ interview }: { interview: Interview }) {
   }
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-      <h2 className="font-semibold text-slate-900">Delete interview</h2>
-      <p className="mt-1 text-sm text-slate-600">
+    <section className={CARD}>
+      <h2 className={H2}>Delete interview</h2>
+      <p className="mt-1 text-sm text-charcoal">
         {live ? 'End the interview before deleting it.' : 'Deletes this interview, its transcript and its feedback. This cannot be undone.'}
       </p>
-      {error && <p role="alert" className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+      {error && <p role="alert" className="mt-3 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
       <ConfirmButton label="Delete interview" question="Delete this interview?" confirmLabel="Yes, delete it"
         disabled={live || pending} onConfirm={() => void remove()} className="mt-4" />
     </section>

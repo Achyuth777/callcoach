@@ -17,7 +17,7 @@ interface Props {
  * The h1 of a page. Names the browser tab, and takes the focus when the page changes: without a real page load, screen
  * readers would say nothing and the keyboard focus would stay where the old page was.
  */
-export function PageHeading({ title, tabTitle = title, className = 'text-2xl', ref }: Props) {
+export function PageHeading({ title, tabTitle = title, className = 'font-display text-[1.75rem] leading-tight tracking-tight sm:text-h3', ref }: Props) {
   const heading = useRef<HTMLHeadingElement | null>(null)
 
   useEffect(() => {

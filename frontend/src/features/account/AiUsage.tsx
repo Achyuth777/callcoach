@@ -1,5 +1,6 @@
 import { useResource } from '../../api/useResource'
 import { LoadError, Loading } from '../../components/LoadState'
+import { CARD, H2 } from '../../components/studio'
 import { formatDate } from '../interviews/labels'
 import { fetchAdminUsage } from './usageApi'
 
@@ -14,9 +15,9 @@ export function AiUsage() {
   const usage = resource.data
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="ai-usage">
-      <h2 id="ai-usage" className="font-semibold text-slate-900">AI usage, all users</h2>
-      <p className="mt-1 text-sm text-slate-700">
+    <section className={CARD} aria-labelledby="ai-usage">
+      <h2 id="ai-usage" className={H2}>AI usage, all users</h2>
+      <p className="mt-1 text-sm text-charcoal">
         <strong>{NUMBER.format(usage.requestsToday)} of {NUMBER.format(usage.dailyRequestBudget)}</strong> requests used
         today. Resets {formatDate(usage.resetsAt)}.
       </p>
@@ -27,9 +28,9 @@ export function AiUsage() {
       )}
       {usage.days.length > 0 && (
         <div className="mt-4 overflow-x-auto" tabIndex={0} role="group" aria-label="Usage per day">
-          <table className="w-full text-left text-sm text-slate-700">
+          <table className="w-full text-left text-sm text-charcoal">
             <thead>
-              <tr className="border-b border-slate-200">
+              <tr className="border-b border-mist">
                 {COLUMNS.map((name, i) => (
                   <th key={name} scope="col" className={`py-2 pr-4 font-medium ${i > 0 ? 'text-right' : ''}`}>{name}</th>
                 ))}
@@ -37,7 +38,7 @@ export function AiUsage() {
             </thead>
             <tbody>
               {usage.days.map((d) => (
-                <tr key={d.day} className="border-b border-slate-100">
+                <tr key={d.day} className="border-b border-mist">
                   <th scope="row" className="py-2 pr-4 font-normal">{d.day}</th>
                   {[d.interviews, d.requests, d.inputTokens, d.outputTokens].map((value, i) => (
                     <td key={COLUMNS[i + 1]} className="py-2 pr-4 text-right tabular-nums">{NUMBER.format(value)}</td>

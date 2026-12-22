@@ -4,6 +4,7 @@ import { ApiError } from '../../api/client'
 import { useResource } from '../../api/useResource'
 import { LoadError, Loading, PageError } from '../../components/LoadState'
 import { PageHeading } from '../../components/PageHeading'
+import { CARD, PILL_PRIMARY, PILL_SECONDARY } from '../../components/studio'
 import { toFormErrors } from '../auth/formErrors'
 import { getInterview, getTranscript, type Interview } from '../interviews/interviewsApi'
 import { formatDate, TYPE_LABELS } from '../interviews/labels'
@@ -23,7 +24,7 @@ export function ReportPage() {
       return (
         <div className="flex flex-col gap-2">
           <PageHeading title="Interview not found" />
-          <Link to="/interviews" className="text-sm font-medium text-indigo-700 underline">Back to your interviews</Link>
+          <Link to="/interviews" className="text-sm font-medium text-ink underline decoration-vivid-orange decoration-2 underline-offset-4">Back to your interviews</Link>
         </div>
       )
     }
@@ -32,15 +33,19 @@ export function ReportPage() {
   const [interview, transcript] = resource.data
   return (
     <div className="flex flex-col gap-6">
-      <Link to={`/interviews/${interview.id}`} className="text-sm text-indigo-700 underline">← Interview details</Link>
-      <header>
+      <Link to={`/interviews/${interview.id}`} className="text-sm text-ink underline decoration-vivid-orange decoration-2 underline-offset-4">← Interview details</Link>
+      <header className="flex flex-col gap-1">
         <PageHeading title={`${TYPE_LABELS[interview.type]} interview report`} tabTitle={`Report: ${TYPE_LABELS[interview.type]} interview, ${interview.targetRole}`} />
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-charcoal">
           {interview.targetRole} · {formatDate(interview.startedAt ?? interview.createdAt)} · with {interview.persona.name}
         </p>
       </header>
       <Evaluation interview={interview} />
       <Transcript turns={transcript} />
+      <div className="flex flex-wrap gap-3">
+        <Link to="/interviews/new" className={PILL_PRIMARY}>Practise again</Link>
+        <Link to="/progress" className={PILL_SECONDARY}>See your progress</Link>
+      </div>
     </div>
   )
 }
@@ -64,7 +69,7 @@ function Evaluation({ interview }: { interview: Interview }) {
     return (
       <Message title="Not enough to evaluate">
         Your answers were too short for a fair score. Longer answers, with examples, give you a full report.{' '}
-        <Link to="/interviews/new" className="font-medium text-indigo-700 underline">Set up another interview</Link>
+        <Link to="/interviews/new" className="font-medium text-ink underline decoration-vivid-orange decoration-2 underline-offset-4">Set up another interview</Link>
       </Message>
     )
   }
@@ -115,9 +120,9 @@ function Failed({ interviewId, onRetried }: { interviewId: string; onRetried: ()
   return (
     <Message title="The report could not be made">
       <p>Something went wrong while scoring your answers. Your interview and transcript are safe.</p>
-      {error && <p role="alert" className="mt-3 rounded-md bg-red-50 px-3 py-2 text-red-700">{error}</p>}
+      {error && <p role="alert" className="mt-3 rounded-2xl bg-red-50 px-4 py-3 text-red-700">{error}</p>}
       <button type="button" disabled={pending} onClick={() => void retry()}
-        className="mt-4 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60">
+        className={`${PILL_PRIMARY} mt-5`}>
         Try again
       </button>
     </Message>
@@ -126,9 +131,9 @@ function Failed({ interviewId, onRetried }: { interviewId: string; onRetried: ()
 
 function Message({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-      <h2 className="font-semibold text-slate-900">{title}</h2>
-      <div className="mt-1 text-sm text-slate-700">{children}</div>
+    <section className={`${CARD} sm:p-8`}>
+      <h2 className="font-display text-h6 font-semibold text-ink">{title}</h2>
+      <div className="mt-2 text-sm text-charcoal">{children}</div>
     </section>
   )
 }

@@ -1,9 +1,10 @@
 import { ApiError } from '../api/client'
 import { PageHeading } from './PageHeading'
+import { PILL_PRIMARY } from './studio'
 
 export function Loading({ label = 'Loading…' }: { label?: string }) {
   return (
-    <p role="status" className="text-sm text-slate-600">
+    <p role="status" className="py-8 text-sm text-charcoal">
       {label}
     </p>
   )
@@ -13,9 +14,9 @@ export function Loading({ label = 'Loading…' }: { label?: string }) {
 export function LoadError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   const message = error instanceof ApiError ? error.message : 'Something went wrong. Please try again.'
   return (
-    <div role="alert" className="flex flex-col items-start gap-2 rounded-md bg-red-50 px-4 py-3 text-sm text-red-800">
+    <div role="alert" className="flex flex-col items-start gap-3 rounded-card border border-vivid-orange/30 bg-white p-5 text-sm text-ink shadow-float">
       <p>{message}</p>
-      <button type="button" onClick={onRetry} className="font-medium underline">
+      <button type="button" onClick={onRetry} className={PILL_PRIMARY}>
         Try again
       </button>
     </div>

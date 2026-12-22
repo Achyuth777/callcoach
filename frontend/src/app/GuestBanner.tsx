@@ -22,12 +22,14 @@ export function GuestBanner() {
   }
 
   return (
-    <p role="note" className="border-b border-indigo-200 bg-indigo-50 px-6 py-2 text-center text-sm text-indigo-900">
+    <div className="px-3 pt-3 sm:px-6">
+    <p role="note" className="mx-auto max-w-5xl rounded-card bg-ink px-5 py-3 text-center text-sm text-white">
       Demo mode: one 10-minute interview. Create an account to save your progress.{' '}
-      <button type="button" disabled={pending} onClick={() => void createAccount()} className="font-medium underline">
+      <button type="button" disabled={pending} onClick={() => void createAccount()} className="ml-1 rounded-full bg-white px-4 py-1.5 font-semibold text-ink hover:bg-mist disabled:opacity-60">
         Create an account
       </button>
       {failed && <span role="alert"> Could not leave the demo. Please try again.</span>}
     </p>
+    </div>
   )
 }
