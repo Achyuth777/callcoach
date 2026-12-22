@@ -38,7 +38,7 @@ Every message is one JSON object with a `type` field. Text fields are UTF-8. Max
 | `session.pause` | — | `LISTENING`, `INTERVIEWER_SPEAKING` | FR-26. |
 | `session.resume` | — | `PAUSED` | |
 | `session.end` | — | any except `ENDED` | Candidate ends the interview. |
-| `ping` | — | any | Keep-alive, every 15 s. |
+| `ping` | — | any | Keep-alive, every 15 s. The client reconnects if nothing arrives within 10 s of it. |
 
 `timing` is `{startDelayMs, speechMs, longPauses}`, for the delivery estimates in the report. `startDelayMs`: mic open
 to first recognised words. `speechMs`: first to last recognised words. `longPauses`: pauses of 2 s or more within the
@@ -49,7 +49,7 @@ answer, or `null` if the silence setting ends answers sooner. Missing or invalid
 | Type | Fields | When |
 |---|---|---|
 | `state` | `value`: `READY \| THINKING \| INTERVIEWER_SPEAKING \| LISTENING \| PAUSED \| ENDED` | On every state change. |
-| `transcript.final` | `turnId, text` | Candidate turn as saved. |
+| `transcript.final` | `turnId, text` | Candidate turn as saved. Until it arrives, the client keeps the answer, and sends it again if a `LISTENING` snapshot after a reconnect does not have it. |
 | `interviewer.text` | `turnId, delta` | Streamed reply text (control line already removed). |
 | `interviewer.text_end` | `turnId, control` | Reply complete. `control`: `follow_up \| next_question \| wrap_up \| end`. |
 | `session.snapshot` | `state, turns[{turnId, speaker, text, streaming?}], elapsedSeconds, remainingSeconds` | After every attach (new or resumed). `streaming: true` marks a reply still being written: its text so far, which the next `interviewer.text` continues. |

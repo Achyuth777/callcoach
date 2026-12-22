@@ -12,6 +12,8 @@ export interface ConnectionHandlers {
 /** The server keeps a dropped session for 2 minutes (contract §4); after that there is nothing to rejoin. */
 export const RESUME_WINDOW_MS = 2 * 60_000
 export const PING_INTERVAL_MS = 15_000
+/** Nothing from the server this long after a ping: the connection is dead, even if the browser has not noticed. */
+export const PONG_TIMEOUT_MS = 10_000
 const CLOSE_NORMAL = 1000
 const CLOSE_REPLACED = 4001
 const CLOSE_SIGNED_OUT = 4002
@@ -32,12 +34,14 @@ export async function ticketedUrl(interviewId: string): Promise<string> {
 }
 
 /**
- * One live interview socket: pings every 15 s and reconnects with backoff while the server can still resume the
- * session. The server sends a snapshot after every (re)connect, so no client state has to be replayed.
+ * One live interview socket: pings every 15 s, and reconnects with backoff while the server can still resume the
+ * session. A ping without an answer counts as a drop: a phone that changes networks often never closes the old socket. The server sends a snapshot after every (re)connect, so no client state has to be replayed.
  */
 export class LiveConnection {
   private socket: WebSocket | null = null
   private pingTimer: ReturnType<typeof setInterval> | undefined
+  private pongTimer: ReturnType<typeof setTimeout> | undefined
+  /** Set only while waiting to connect. */
   private retryTimer: ReturnType<typeof setTimeout> | undefined
   private droppedAt: number | null = null
   private attempt = 0
@@ -60,7 +64,8 @@ export class LiveConnection {
   open(): void {
     this.stopped = false
     this.handlers.onStatus('connecting')
-    this.retryTimer = setTimeout(() => this.connect(), 0)
+    window.addEventListener('online', this.onOnline)
+    this.connectIn(0)
   }
 
   /** Sends if connected; returns false when the message could not be sent. */
@@ -73,10 +78,46 @@ export class LiveConnection {
   /** Leaves the room. The server keeps the session for the resume window, so coming back is still possible. */
   close(): void {
     this.stopped = true
-    clearInterval(this.pingTimer)
+    window.removeEventListener('online', this.onOnline)
+    this.stopPinging()
     clearTimeout(this.retryTimer)
     this.socket?.close(CLOSE_NORMAL)
     this.socket = null
+  }
+
+  /** The network is back, or is another one: do not wait for the next ping or retry to find out. */
+  private readonly onOnline = () => {
+    if (this.socket) this.ping()
+    else if (this.retryTimer !== undefined) this.connectIn(0)
+  }
+
+  private connectIn(ms: number): void {
+    clearTimeout(this.retryTimer)
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = undefined
+      this.connect()
+    }, ms)
+  }
+
+  private ping(): void {
+    if (!this.send({ type: 'ping' })) return
+    this.pongTimer ??= setTimeout(() => {
+      const dead = this.socket
+      this.socket = null // its late events are ignored
+      this.stopPinging()
+      dead?.close()
+      this.retry()
+    }, PONG_TIMEOUT_MS)
+  }
+
+  private heardFromServer(): void {
+    clearTimeout(this.pongTimer)
+    this.pongTimer = undefined
+  }
+
+  private stopPinging(): void {
+    clearInterval(this.pingTimer)
+    this.heardFromServer()
   }
 
   private connect(): void {
@@ -102,9 +143,11 @@ export class LiveConnection {
       this.attempt = 0
       this.droppedAt = null
       this.handlers.onStatus('open')
-      this.pingTimer = setInterval(() => this.send({ type: 'ping' }), PING_INTERVAL_MS)
+      this.pingTimer = setInterval(() => this.ping(), PING_INTERVAL_MS)
     }
     socket.onmessage = (event: MessageEvent) => {
+      if (socket !== this.socket) return
+      this.heardFromServer()
       const message = parseServerMessage(event.data)
       if (!message) return
       if (message.type === 'session.ended') this.ended = true
@@ -112,7 +155,7 @@ export class LiveConnection {
     }
     socket.onclose = (event: CloseEvent) => {
       if (socket !== this.socket) return
-      clearInterval(this.pingTimer)
+      this.stopPinging()
       this.socket = null
       if (this.stopped) return
       if (this.ended || event.code === CLOSE_NORMAL) {
@@ -139,6 +182,6 @@ export class LiveConnection {
     }
     this.handlers.onStatus('reconnecting')
     const delay = Math.min(10_000, 1_000 * 2 ** this.attempt++)
-    this.retryTimer = setTimeout(() => this.connect(), delay)
+    this.connectIn(delay)
   }
 }

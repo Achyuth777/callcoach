@@ -39,7 +39,7 @@ export function AnswerArea(props: {
   }
   return (
     <div className="flex flex-col gap-2">
-      <AnswerForm enabled={yourTurn} onSubmit={onTyped} autoFocus={switched} />
+      <AnswerForm enabled={yourTurn} onSubmit={onTyped} autoFocus={switched} initialText={spoken.draft} />
       {spoken.supported && (
         <button type="button" className={`self-start ${link}`} onClick={() => change('speech')}>
           Answer by voice
@@ -116,14 +116,16 @@ export function PauseSetting({ settings, onChange }: { settings: VoiceSettings; 
   )
 }
 
-function AnswerForm({ enabled, onSubmit, autoFocus }: {
+function AnswerForm({ enabled, onSubmit, autoFocus, initialText }: {
   enabled: boolean
   onSubmit: (text: string) => boolean
   autoFocus: boolean
+  /** What was said before switching to typing, or before the microphone stopped working. */
+  initialText: string
 }) {
   const box = useRef<HTMLTextAreaElement>(null)
   useFocusOnMount(box, autoFocus)
-  const [text, setText] = useState('')
+  const [text, setText] = useState(() => initialText.slice(0, MAX_ANSWER_CHARS))
   const trimmed = text.trim()
 
   function submit(event?: FormEvent) {

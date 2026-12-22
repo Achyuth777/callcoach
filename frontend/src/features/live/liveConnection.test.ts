@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FakeWebSocket } from '../../test/fakeWebSocket'
-import { LiveConnection, liveUrl, RESUME_WINDOW_MS, type ConnectionStatus } from './liveConnection'
+import { LiveConnection, liveUrl, PONG_TIMEOUT_MS, RESUME_WINDOW_MS, type ConnectionStatus } from './liveConnection'
 
 describe('LiveConnection', () => {
   let statuses: ConnectionStatus[]
@@ -27,8 +27,41 @@ describe('LiveConnection', () => {
   })
 
   it('pings every 15 seconds', () => {
-    vi.advanceTimersByTime(30_000)
+    vi.advanceTimersByTime(15_000)
+    FakeWebSocket.latest().receive({ type: 'pong' })
+    vi.advanceTimersByTime(15_000)
     expect(FakeWebSocket.latest().sent).toEqual([{ type: 'ping' }, { type: 'ping' }])
+  })
+
+  it('stays connected while the server answers', () => {
+    for (let i = 0; i < 10; i++) {
+      vi.advanceTimersByTime(15_000)
+      FakeWebSocket.latest().receive({ type: 'pong' })
+    }
+    expect(FakeWebSocket.instances).toHaveLength(1)
+    expect(statuses.at(-1)).toBe('open')
+  })
+
+  it('reconnects when a ping gets no answer, and ignores the dead socket from then on', () => {
+    const dead = FakeWebSocket.latest()
+    vi.advanceTimersByTime(15_000 + PONG_TIMEOUT_MS)
+    expect(statuses.at(-1)).toBe('reconnecting')
+    vi.advanceTimersByTime(1_000)
+    expect(FakeWebSocket.instances).toHaveLength(2)
+    FakeWebSocket.latest().open()
+    dead.drop()
+    expect(statuses.at(-1)).toBe('open')
+  })
+
+  it('checks the connection at once when the network changes', () => {
+    window.dispatchEvent(new Event('online'))
+    expect(FakeWebSocket.latest().sent).toEqual([{ type: 'ping' }])
+    vi.advanceTimersByTime(PONG_TIMEOUT_MS)
+    expect(statuses.at(-1)).toBe('reconnecting')
+
+    window.dispatchEvent(new Event('online')) // no need to wait for the next try
+    vi.advanceTimersByTime(0)
+    expect(FakeWebSocket.instances).toHaveLength(2)
   })
 
   it('reconnects with backoff after a drop', () => {

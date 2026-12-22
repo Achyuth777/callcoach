@@ -60,9 +60,13 @@ function Room({ interview }: { interview: Interview }) {
   const { state, voiceFailure, voiceBusy, timings, start, answer, spokenAnswer, repeat, retry, pause, resume, end, retryVoice } = live
   const yourTurn = state.session === 'LISTENING' && state.connection === 'open'
   const speechChosen = voiceSettings.answerMode === 'speech'
+  // Names the candidate's turn by its question. A pause or a dropped connection does not end it.
+  const turn = state.session === 'LISTENING' || state.session === 'PAUSED'
+    ? (state.turns.filter((t) => t.speaker === 'INTERVIEWER').at(-1)?.turnId ?? '')
+    : null
   // The mic opens on the candidate's turn, and only once the interviewer has finished speaking (no echo).
   // A mic failure switches to typing; useSpokenAnswer keeps the mic closed while it has a failure.
-  const spoken = useSpokenAnswer(speechChosen && yourTurn && !voiceBusy, voiceSettings.silenceMs, spokenAnswer)
+  const spoken = useSpokenAnswer(speechChosen && yourTurn && !voiceBusy, turn, voiceSettings.silenceMs, spokenAnswer)
   const answerMode = speechChosen && spoken.supported && spoken.failure === null ? 'speech' : 'typed'
   // Set once the candidate switches between voice and typing: only then does the focus follow.
   const [switched, setSwitched] = useState(false)
@@ -268,7 +272,7 @@ function VoiceNotice({ failure, onRetry }: { failure: VoiceFailure; onRetry: () 
 }
 
 const CONNECTION_MESSAGES = {
-  reconnecting: 'Connection lost. Reconnecting… Your interview is kept for 2 minutes.',
+  reconnecting: 'Connection lost. Reconnecting… Your interview and your answer so far are kept for 2 minutes.',
   closed: 'Disconnected.',
   replaced: 'This interview was opened in another tab or window, so this one stopped.',
   signedOut: 'You signed out, so the interview was disconnected. Sign in again within 2 minutes to continue it.',
