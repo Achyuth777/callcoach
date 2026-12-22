@@ -65,28 +65,41 @@ class AuthRateLimitFilterTest {
 
     @Test
     void madeUpAddressesDoNotGiveEndlessAttempts() throws Exception {
-        int allowed = 0;
-        for (int i = 0; i < 100; i++) {
-            allowed += forwardedLogin("198.51.100." + i + ", 203.0.113.9") ? 1 : 0;
-        }
-        assertThat(allowed).isEqualTo(LOGINS * AuthRateLimitFilter.PER_PROXY_FACTOR);
-        assertThat(forwardedLogin("192.0.2.1, 203.0.113.10")).isTrue(); // others are not locked out
+        assertThat(madeUpAddressesAllowed("203.0.113.9")).isEqualTo(LOGINS * AuthRateLimitFilter.PER_PROXY_FACTOR);
+        assertThat(forwardedLogin("192.0.2.1", "203.0.113.10")).isTrue(); // others are not locked out
+    }
+
+    @Test
+    void madeUpAddressesAreLimitedWithoutCloudflareToo() throws Exception {
+        assertThat(madeUpAddressesAllowed(null)).isEqualTo(LOGINS * AuthRateLimitFilter.PER_PROXY_FACTOR);
     }
 
     @Test
     void visitorsBehindTheSameProxyHaveTheirOwnLimit() throws Exception {
         for (int i = 0; i < LOGINS; i++) {
-            assertThat(forwardedLogin("192.0.2.1, 203.0.113.9")).isTrue();
+            assertThat(forwardedLogin("192.0.2.1", "203.0.113.9")).isTrue();
         }
-        assertThat(forwardedLogin("192.0.2.1, 203.0.113.9")).isFalse();
-        assertThat(forwardedLogin("192.0.2.2, 203.0.113.9")).isTrue();
+        assertThat(forwardedLogin("192.0.2.1", "203.0.113.9")).isFalse();
+        assertThat(forwardedLogin("192.0.2.2", "203.0.113.9")).isTrue();
     }
 
-    /** A login as it arrives in production, where Spring reads the forwarded headers first. */
-    private boolean forwardedLogin(String forwardedFor) throws Exception {
+    /** How many of 100 logins get through, each with another made-up address. */
+    private int madeUpAddressesAllowed(String connectingAddress) throws Exception {
+        int allowed = 0;
+        for (int i = 0; i < 100; i++) {
+            allowed += forwardedLogin("198.51.100." + i, connectingAddress) ? 1 : 0;
+        }
+        return allowed;
+    }
+
+    /** A login as it arrives on Render: Spring reads the forwarded headers first, and the last hop changes. */
+    private boolean forwardedLogin(String claimedAddress, String connectingAddress) throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest("POST", AuthRateLimitFilter.LOGIN_PATH);
         request.setRemoteAddr("10.0.0.1");
-        request.addHeader("X-Forwarded-For", forwardedFor);
+        request.addHeader("X-Forwarded-For", claimedAddress + ", 172.68.0." + claimedAddress.hashCode() % 200);
+        if (connectingAddress != null) {
+            request.addHeader("CF-Connecting-IP", connectingAddress);
+        }
         MockHttpServletResponse response = new MockHttpServletResponse();
         new ForwardedHeaderFilter().doFilter(request, response,
                 (req, res) -> filter.doFilter(req, res, new MockFilterChain()));

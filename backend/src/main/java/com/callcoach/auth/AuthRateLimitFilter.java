@@ -3,7 +3,6 @@ package com.callcoach.auth;
 import java.io.IOException;
 import java.time.Clock;
 import java.time.Duration;
-import java.util.Enumeration;
 
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.servlet.HandlerExceptionResolver;
@@ -13,8 +12,6 @@ import com.callcoach.common.ratelimit.TokenBucketRateLimiter;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
-import jakarta.servlet.ServletRequest;
-import jakarta.servlet.ServletRequestWrapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -23,8 +20,9 @@ import jakarta.servlet.http.HttpServletResponse;
  * (it is deliberately not a Spring bean, so it is not also registered as a plain servlet filter).
  *
  * <p>Each limit is counted twice. First per client address. Behind a proxy that is the first {@code X-Forwarded-For}
- * entry, which a caller can make up: the host only appends to the header. So a second, wider limit counts per last
- * entry, which the host itself wrote. That one may be a proxy many visitors share, so it only stops floods.
+ * entry, which a caller can make up: Render only appends to the header. So a second, wider limit counts per address
+ * that connected to Cloudflare, in front of Render, which callers cannot choose. Visitors who come through the
+ * frontend's proxy share those, so it only stops floods. Without Cloudflare everyone shares one wider limit.
  */
 class AuthRateLimitFilter extends OncePerRequestFilter {
 
@@ -35,6 +33,8 @@ class AuthRateLimitFilter extends OncePerRequestFilter {
     static final String RESET_PATH = "/api/v1/auth/password/reset";
     static final String VERIFY_PATH = "/api/v1/auth/email/verify";
     static final String GUEST_PATH = "/api/v1/auth/guest";
+
+    private static final String CONNECTING_ADDRESS = "CF-Connecting-IP";
 
     /** How many client addresses' worth of requests may come through one proxy. */
     static final int PER_PROXY_FACTOR = 10;
@@ -116,21 +116,11 @@ class AuthRateLimitFilter extends OncePerRequestFilter {
 
         TokenBucketRateLimiter.Decision tryAcquire(HttpServletRequest request) {
             TokenBucketRateLimiter.Decision decision = perClient.tryAcquire(request.getRemoteAddr());
-            return decision.allowed() ? perProxy.tryAcquire(lastForwardedAddress(request)) : decision;
+            if (!decision.allowed()) {
+                return decision;
+            }
+            String connecting = request.getHeader(CONNECTING_ADDRESS);
+            return perProxy.tryAcquire(connecting == null ? "" : connecting);
         }
-    }
-
-    /** The last {@code X-Forwarded-For} entry, or the peer address without one. */
-    private static String lastForwardedAddress(HttpServletRequest request) {
-        ServletRequest original = request; // Spring's forwarded-header filter hides the header in its wrapper
-        while (original instanceof ServletRequestWrapper wrapper) {
-            original = wrapper.getRequest();
-        }
-        String last = null;
-        Enumeration<String> headers = ((HttpServletRequest) original).getHeaders("X-Forwarded-For");
-        while (headers.hasMoreElements()) {
-            last = headers.nextElement();
-        }
-        return last == null ? original.getRemoteAddr() : last.substring(last.lastIndexOf(',') + 1).strip();
     }
 }
