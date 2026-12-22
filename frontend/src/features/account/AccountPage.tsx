@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { BackendStatus } from '../../components/BackendStatus'
 import { ConfirmButton } from '../../components/ConfirmButton'
 import { PageHeading } from '../../components/PageHeading'
+import { CARD, H2 } from '../../components/studio'
 import type { Me } from '../auth/authApi'
 import { toFormErrors } from '../auth/formErrors'
 import { useAuth } from '../auth/useAuth'
@@ -26,25 +27,25 @@ export function AccountPage({ user }: { user: Me }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <section className="flex flex-col gap-2">
+      <section className={`${CARD} flex flex-col gap-3`}>
         <PageHeading title="Account" />
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-charcoal">
           Signed in as <strong>{user.displayName}</strong>{user.guest ? ', a demo account that is deleted within a day.' : ` (${user.email})`}
         </p>
         <BackendStatus />
       </section>
 
       {error && (
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
         </p>
       )}
 
       {user.admin && <AiUsage />}
 
-      {!user.guest && <section className="rounded-xl border border-red-200 bg-white p-6 shadow-sm">
-        <h2 className="font-semibold text-red-800">Delete account</h2>
-        <p className="mt-1 text-sm text-slate-600">
+      {!user.guest && <section className={`${CARD} ring-1 ring-red-200`}>
+        <h2 className={`${H2} text-red-800`}>Delete account</h2>
+        <p className="mt-1 text-sm text-charcoal">
           Permanently deletes your account, your interviews and your feedback, and signs you out everywhere.
           This cannot be undone.
         </p>

@@ -17,7 +17,7 @@ export function TextField({ label, value, onChange, hint, error, ...inputProps }
 
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm font-medium text-slate-800">
+      <label htmlFor={id} className="text-sm font-medium text-ink">
         {label}
       </label>
       <input
@@ -26,13 +26,13 @@ export function TextField({ label, value, onChange, hint, error, ...inputProps }
         onChange={(event) => onChange(event.target.value)}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
-        className={`rounded-md border bg-white px-3 py-2 text-slate-900 shadow-sm ${
-          error ? 'border-red-600' : 'border-slate-500'
+        className={`rounded-xl border bg-white px-4 py-3 text-ink focus:border-ink ${
+          error ? 'border-red-600' : 'border-silver'
         }`}
         {...inputProps}
       />
       {hint && (
-        <p id={hintId} className="text-xs text-slate-600">
+        <p id={hintId} className="text-xs text-charcoal">
           {hint}
         </p>
       )}

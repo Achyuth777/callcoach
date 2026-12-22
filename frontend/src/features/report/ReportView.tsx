@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { CARD, H2 } from '../../components/studio'
 import type { Interview } from '../interviews/interviewsApi'
 import { LEVEL_LABELS, turnAnchor } from '../interviews/labels'
 import type { Criterion, DeliveryEstimates, QuestionReview, Report } from './reportApi'
@@ -9,34 +10,40 @@ const MAX_SCORE = 5
 export function ReportView({ report, seniority }: { report: Report; seniority: Interview['seniority'] }) {
   return (
     <>
-      <Card title="Overall">
-        <p className="mt-2 text-slate-900">
-          <span className="text-5xl font-semibold">{report.overallScore.toFixed(1)}</span>
-          <span className="ml-2 text-lg text-slate-600">out of {MAX_SCORE}</span>
-        </p>
-        <p className="mt-1 text-xs text-slate-600">
-          The average of the scores below, judged for a {LEVEL_LABELS[seniority]} role: 3 is adequate, 5 is exemplary.
-        </p>
-        <p className="mt-4 text-sm text-slate-800">{report.summary}</p>
-        <p className="mt-4 text-xs text-slate-600">
-          Written by AI from the transcript, for practice. It can be wrong, and it doesn't predict a hiring decision.
-        </p>
-      </Card>
+      <section className="relative overflow-hidden rounded-card bg-ink p-6 text-white shadow-float sm:p-8">
+        <div aria-hidden="true"
+          className="absolute inset-0 bg-[radial-gradient(70%_110%_at_100%_0%,#a84408_0%,#240c05_55%,transparent_100%)] opacity-80" />
+        <div className="relative">
+          <h2 className="text-sm font-medium text-silver">Overall</h2>
+          <p className="mt-2">
+            <span className="font-display text-7xl leading-none font-semibold">{report.overallScore.toFixed(1)}</span>
+            <span className="ml-2 text-lg text-silver">out of {MAX_SCORE}</span>
+          </p>
+          <p className="mt-2 text-xs text-silver">
+            The average of the scores below, judged for a {LEVEL_LABELS[seniority]} role: 3 is adequate, 5 is exemplary.
+          </p>
+          <p className="mt-5 max-w-prose text-base text-white">{report.summary}</p>
+          <p className="mt-5 text-xs text-silver">
+            Written by AI from the transcript, for practice. It can be wrong, and it doesn't predict a hiring decision.
+          </p>
+        </div>
+      </section>
 
-      <div className="grid gap-6 sm:grid-cols-2">
+      <div className="grid gap-6 md:grid-cols-2">
         {report.strengths.length > 0 && <Card title="What went well"><Points items={report.strengths} /></Card>}
         {report.improvements.length > 0 && <Card title="What to improve"><Points items={report.improvements} /></Card>}
       </div>
 
-      <Card title="Scores">
-        <ul className="mt-2 divide-y divide-slate-200">
+      <section className="flex flex-col gap-4">
+        <h2 className={H2}>Scores</h2>
+        <ul className="grid gap-4 md:grid-cols-2">
           {report.criteria.map((criterion) => <CriterionRow key={criterion.key} criterion={criterion} />)}
         </ul>
-      </Card>
+      </section>
 
       {report.questions.length > 0 && (
         <Card title="Question by question">
-          <ul className="mt-2 divide-y divide-slate-200">
+          <ul className="mt-4 flex flex-col gap-3">
             {report.questions.map((question, i) => <QuestionRow key={i} review={question} />)}
           </ul>
         </Card>
@@ -49,8 +56,8 @@ export function ReportView({ report, seniority }: { report: Report; seniority: I
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-      <h2 className="font-semibold text-slate-900">{title}</h2>
+    <section className={CARD}>
+      <h2 className={H2}>{title}</h2>
       {children}
     </section>
   )
@@ -58,7 +65,7 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 
 function Points({ items }: { items: string[] }) {
   return (
-    <ul className="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-sm text-slate-700">
+    <ul className="mt-3 flex list-disc flex-col gap-2 pl-5 text-sm text-charcoal marker:text-vivid-orange">
       {items.map((item, i) => <li key={i}>{item}</li>)}
     </ul>
   )
@@ -66,23 +73,24 @@ function Points({ items }: { items: string[] }) {
 
 function CriterionRow({ criterion }: { criterion: Criterion }) {
   return (
-    <li className="flex flex-col gap-2 py-4">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <h3 className="text-sm font-medium text-slate-900">{criterion.label}</h3>
+    <li className={`${CARD} flex flex-col gap-3`}>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h3 className="font-display font-semibold text-ink">{criterion.label}</h3>
         <div className="flex items-center gap-3">
           <Meter score={criterion.score} />
-          <span className="text-sm font-medium text-slate-900">{criterion.score} out of {MAX_SCORE}</span>
+          <span className="text-sm font-medium text-ink">{criterion.score} out of {MAX_SCORE}</span>
         </div>
       </div>
-      <p className="text-xs text-slate-600">{criterion.description}</p>
-      <p className="text-sm text-slate-800">{criterion.feedback}</p>
+      <p className="text-xs text-charcoal">{criterion.description}</p>
+      <p className="text-sm text-ink">{criterion.feedback}</p>
       {criterion.evidence.length === 0 ? (
-        <p className="text-xs text-slate-600">No quote from your answers backs up this score.</p>
+        <p className="text-xs text-charcoal">No quote from your answers backs up this score.</p>
       ) : (
         criterion.evidence.map((evidence, i) => (
-          <blockquote key={i} className="border-l-2 border-indigo-200 pl-3 text-sm text-slate-700">
+          <blockquote key={i} className="border-l-2 border-vivid-orange pl-3 text-sm text-charcoal">
             “{evidence.quote}”{' '}
-            <a href={`#${turnAnchor(evidence.turnSeq)}`} className="whitespace-nowrap text-xs font-medium text-indigo-700 underline">
+            <a href={`#${turnAnchor(evidence.turnSeq)}`}
+              className="ml-1 inline-block rounded-full bg-mist px-3 py-1 text-xs font-medium whitespace-nowrap text-ink hover:bg-silver/50">
               See in transcript
             </a>
           </blockquote>
@@ -95,9 +103,9 @@ function CriterionRow({ criterion }: { criterion: Criterion }) {
 /** Decorative: the score is always written next to it. One hue, because a low score is not an error. */
 function Meter({ score }: { score: number }) {
   return (
-    <span aria-hidden="true" className="flex gap-0.5">
+    <span aria-hidden="true" className="flex gap-1">
       {Array.from({ length: MAX_SCORE }, (_, i) => (
-        <span key={i} className={`h-2 w-6 first:rounded-l last:rounded-r ${i < score ? 'bg-indigo-600' : 'bg-indigo-100'}`} />
+        <span key={i} className={`h-2 w-6 rounded-full ${i < score ? 'bg-vivid-orange' : 'bg-mist'}`} />
       ))}
     </span>
   )
@@ -105,10 +113,10 @@ function Meter({ score }: { score: number }) {
 
 function QuestionRow({ review }: { review: QuestionReview }) {
   return (
-    <li className="py-3">
+    <li className="rounded-2xl bg-paper px-4 py-3">
       <details>
-        <summary className="cursor-pointer text-sm font-medium text-slate-900">{review.question}</summary>
-        <div className="mt-3 flex flex-col gap-3 pl-4 text-sm text-slate-700">
+        <summary className="cursor-pointer text-sm font-medium text-ink">{review.question}</summary>
+        <div className="mt-3 flex flex-col gap-3 pl-4 text-sm text-charcoal">
           <Part title="Your answer"><p>{review.answerSummary}</p></Part>
           {review.strongPoints.length > 0 && <Part title="Strong points"><Points items={review.strongPoints} /></Part>}
           {review.missingPoints.length > 0 && <Part title="Missing"><Points items={review.missingPoints} /></Part>}
@@ -122,7 +130,7 @@ function QuestionRow({ review }: { review: QuestionReview }) {
 function Part({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div>
-      <h3 className="text-xs font-medium text-slate-600">{title}</h3>
+      <h3 className="text-xs font-medium text-charcoal">{title}</h3>
       {children}
     </div>
   )
@@ -133,7 +141,7 @@ function Delivery({ estimates }: { estimates: DeliveryEstimates | null }) {
   if (!estimates) {
     return (
       <Card title="How you spoke (estimate)">
-        <p className="mt-1 text-sm text-slate-600">
+        <p className="mt-1 text-sm text-charcoal">
           Not available: this needs at least 20 seconds of spoken answers. Typed answers don't count.
         </p>
       </Card>
@@ -142,17 +150,17 @@ function Delivery({ estimates }: { estimates: DeliveryEstimates | null }) {
   const { answersMeasured, wordsPerMinute, fillerWordsPerMinute, longPauses, averageStartDelaySeconds } = estimates
   return (
     <Card title="How you spoke (estimate)">
-      <p className="mt-1 text-sm text-slate-600">
+      <p className="mt-1 text-sm text-charcoal">
         For self-reflection, from {answersMeasured} spoken {answersMeasured === 1 ? 'answer' : 'answers'}. Not part of your score.
       </p>
-      <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
+      <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Figure label="Pace" value={String(wordsPerMinute)} unit="words a minute" />
         <Figure label="Filler words" value={fillerWordsPerMinute.toFixed(1)} unit="a minute" />
         <Figure label="Long pauses" value={longPauses === null ? '–' : String(longPauses)}
           unit={longPauses === null ? 'not measured' : 'of 2 s or more'} />
         <Figure label="Before answering" value={averageStartDelaySeconds.toFixed(1)} unit="seconds on average" />
       </dl>
-      <ul className="mt-4 flex list-disc flex-col gap-1 pl-5 text-xs text-slate-600">
+      <ul className="mt-4 flex list-disc flex-col gap-1 pl-5 text-xs text-charcoal marker:text-vivid-orange">
         <li>Conversation is often around 120 to 160 words a minute.</li>
         <li>Browsers often leave out "um" and "uh", so the real number of filler words is probably higher.</li>
         {longPauses === null && (
@@ -165,11 +173,11 @@ function Delivery({ estimates }: { estimates: DeliveryEstimates | null }) {
 
 function Figure({ label, value, unit }: { label: string; value: string; unit: string }) {
   return (
-    <div>
-      <dt className="text-xs text-slate-600">{label}</dt>
+    <div className="rounded-chip bg-paper p-4">
+      <dt className="text-xs text-charcoal">{label}</dt>
       <dd>
-        <span className="block text-2xl font-semibold text-slate-900">{value}</span>
-        <span className="text-xs text-slate-600">{unit}</span>
+        <span className="block font-display text-3xl font-semibold text-ink">{value}</span>
+        <span className="text-xs text-charcoal">{unit}</span>
       </dd>
     </div>
   )

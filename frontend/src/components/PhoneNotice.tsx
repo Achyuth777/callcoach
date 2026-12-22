@@ -4,7 +4,7 @@
  */
 export function PhoneNotice() {
   return (
-    <p role="note" className="hidden bg-amber-50 px-6 py-2 text-sm text-amber-900 pointer-coarse:max-md:block">
+    <p role="note" className="hidden bg-vivid-amber/20 px-6 py-2 text-sm text-ink pointer-coarse:max-md:block">
       CallCoach is made for computers. On a phone, answering by voice and the animated interviewer may not work.
     </p>
   )

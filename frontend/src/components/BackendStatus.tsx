@@ -11,9 +11,9 @@ const LABELS: Record<Status, string> = {
 }
 
 const DOT_COLORS: Record<Status, string> = {
-  checking: 'bg-slate-400',
-  up: 'bg-emerald-500',
-  down: 'bg-amber-500',
+  checking: 'bg-silver',
+  up: 'bg-vivid-green',
+  down: 'bg-vivid-amber',
   unreachable: 'bg-red-500',
 }
 
@@ -31,7 +31,7 @@ export function BackendStatus() {
   }, [])
 
   return (
-    <p role="status" className="inline-flex items-center gap-2 text-sm text-slate-700">
+    <p role="status" className="inline-flex items-center gap-2 text-sm text-charcoal">
       <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${DOT_COLORS[status]}`} />
       {LABELS[status]}
     </p>

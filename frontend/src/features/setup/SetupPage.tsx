@@ -4,6 +4,7 @@ import { useResource } from '../../api/useResource'
 import { LoadError, Loading } from '../../components/LoadState'
 import { PageHeading } from '../../components/PageHeading'
 import { RadioGroup } from '../../components/RadioGroup'
+import { PILL_PRIMARY, SELECT } from '../../components/studio'
 import { TextField } from '../../components/TextField'
 import { useFocusFirstError } from '../../components/useFocusFirstError'
 import { NO_ERRORS, toFormErrors, type FormErrors } from '../auth/formErrors'
@@ -25,7 +26,7 @@ export function SetupPage({ guest = false }: { guest?: boolean }) {
     <div className="flex flex-col gap-6">
       <div>
         <PageHeading title="New interview" />
-        <p className="mt-1 text-sm text-slate-600">Choose what to practise and who interviews you.</p>
+        <p className="mt-1 text-sm text-charcoal">Choose what to practise and who interviews you.</p>
       </div>
       {resource.status === 'loading' && <Loading />}
       {resource.status === 'error' && <LoadError error={resource.error} onRetry={reload} />}
@@ -71,8 +72,8 @@ function SetupForm({ options, usage, guest }: { options: InterviewOptions; usage
 
   return (
     <form ref={formRef} aria-label="New interview" onSubmit={(e) => void submit(e)} noValidate
-      className="flex flex-col gap-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-      <p className={`text-sm ${left === 0 ? 'font-medium text-red-700' : 'text-slate-600'}`} role="note">
+      className="flex flex-col gap-6 rounded-card bg-white p-6 shadow-float sm:p-8">
+      <p className={`text-sm ${left === 0 ? 'font-medium text-red-700' : 'text-charcoal'}`} role="note">
         {left === 0 && guest
           ? 'You have used your demo interview. Create an account to practise more.'
           : left === 0
@@ -80,7 +81,7 @@ function SetupForm({ options, usage, guest }: { options: InterviewOptions; usage
           : `${left} of ${usage.dailyInterviewLimit} interviews left today.`}
       </p>
       {left > 0 && !usage.llmQuotaAvailable && (
-        <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900" role="note">
+        <p className="rounded-2xl bg-vivid-amber/15 px-4 py-3 text-sm text-ink" role="note">
           Today's free AI quota, which all users share, is used up. You can set up an interview now and start it after the
           reset at midnight Pacific time ({formatDate(usage.resetsAt)} your time).
         </p>
@@ -94,10 +95,10 @@ function SetupForm({ options, usage, guest }: { options: InterviewOptions; usage
         hint="The job you are preparing for." error={errors.fields.targetRole} />
 
       <div className="flex flex-col gap-1">
-        <label htmlFor="seniority" className="text-sm font-medium text-slate-800">Seniority</label>
+        <label htmlFor="seniority" className="text-sm font-medium text-ink">Seniority</label>
         <select id="seniority" value={form.seniority}
           onChange={(e) => set('seniority', e.target.value as NewInterview['seniority'])}
-          className="rounded-md border border-slate-500 bg-white px-3 py-2 text-slate-900 shadow-sm">
+          className={SELECT}>
           {options.seniorities.map((s) => (
             <option key={s.value} value={s.value}>{s.label}</option>
           ))}
@@ -111,7 +112,7 @@ function SetupForm({ options, usage, guest }: { options: InterviewOptions; usage
         error={errors.fields.durationMinutes}
         options={options.durationsMinutes.filter((m) => !guest || m === GUEST_MINUTES).map((m) => ({ value: m, label: `${m} min` }))} />
       {guest && (
-        <p className="-mt-4 text-sm text-slate-600">
+        <p className="-mt-4 text-sm text-charcoal">
           Demo interviews are 10 minutes, to share the free AI quota. An account unlocks longer ones.
         </p>
       )}
@@ -121,11 +122,11 @@ function SetupForm({ options, usage, guest }: { options: InterviewOptions; usage
         options={options.personas.map((p) => ({ value: p.key, label: `${p.name} · ${p.style}`, description: p.description }))} />
 
       {errors.message && (
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{errors.message}</p>
+        <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">{errors.message}</p>
       )}
 
       <button type="submit" disabled={pending || left === 0}
-        className="self-start rounded-md bg-indigo-600 px-5 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60">
+        className={`${PILL_PRIMARY} self-start`}>
         {pending ? 'Creating…' : 'Create interview'}
       </button>
     </form>

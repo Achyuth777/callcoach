@@ -16,10 +16,10 @@ interface Props {
 
 const TONES = {
   page: {
-    trigger: 'rounded-md border border-red-300 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50',
-    group: 'text-slate-900',
-    confirm: 'rounded-md bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-60',
-    cancel: 'rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50',
+    trigger: 'rounded-full border border-red-300 bg-white px-5 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50',
+    group: 'text-ink',
+    confirm: 'rounded-full bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60',
+    cancel: 'rounded-full border border-ink/20 bg-white px-5 py-2.5 text-sm text-ink hover:bg-mist',
   },
   call: {
     trigger: 'rounded-full bg-red-600 px-5 py-3 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50',
