@@ -71,6 +71,10 @@ public final class SessionStateMachine {
         if (event instanceof SoftWrapUpReached) {
             return new Transition(m.with().wrapUp(true).build(), List.of());
         }
+        // The browser's voice can finish after the turn is over: after the watchdog, or after a reply that failed partway.
+        if (event instanceof PlaybackFinished && m.state() != SessionState.INTERVIEWER_SPEAKING) {
+            return unchanged(m);
+        }
         return switch (m.state()) {
             case READY -> ready(m, event);
             case THINKING -> thinking(m, event);

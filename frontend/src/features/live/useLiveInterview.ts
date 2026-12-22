@@ -147,6 +147,8 @@ function routeToVoice(speaker: InterviewerVoice, message: ServerMessage): void {
       const last = message.turns[message.turns.length - 1]
       if (message.state === 'INTERVIEWER_SPEAKING' && last?.speaker === 'INTERVIEWER') {
         speaker.speakWhole(last.turnId, last.text)
+      } else if (last?.streaming) {
+        speaker.catchUp(last.turnId, last.text)
       } else if (message.state !== 'THINKING') {
         speaker.cancel()
       }

@@ -50,6 +50,21 @@ describe('InterviewerVoice', () => {
     expect(spoken).toEqual(['2', '2'])
   })
 
+  it('after a reconnect speaks only the part of the streaming turn that was missed', () => {
+    voice.append('2', 'Good. Tell me')
+    voice.catchUp('2', 'Good. Tell me about a project ')
+    voice.append('2', 'you like.')
+    voice.end('2')
+    expect(synth.spoken).toEqual(['Good.', 'Tell me about a project you like.'])
+  })
+
+  it('after a page reload speaks the streaming turn from its start', () => {
+    voice.catchUp('2', 'Good. Tell me about ')
+    voice.append('2', 'a project.')
+    voice.end('2')
+    expect(synth.spoken).toEqual(['Good.', 'Tell me about a project.'])
+  })
+
   it('cancel stops speaking without reporting the turn', () => {
     voice.append('0', 'One. Two. ')
     voice.cancel()

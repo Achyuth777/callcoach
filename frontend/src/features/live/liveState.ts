@@ -76,7 +76,7 @@ function onServerMessage(state: LiveState, message: ServerMessage): LiveState {
       return {
         ...state,
         session: message.state,
-        turns: message.turns.map((t) => ({ ...t, streaming: false })),
+        turns: message.turns.map((t) => ({ ...t, streaming: t.streaming ?? false })),
         elapsedSeconds: message.elapsedSeconds,
         remainingSeconds: message.remainingSeconds,
         // A snapshot follows every (re)connect: old errors are over. A failed reply stays, with its "Try again".

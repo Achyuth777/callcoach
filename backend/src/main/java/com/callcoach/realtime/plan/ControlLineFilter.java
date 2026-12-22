@@ -7,12 +7,16 @@ import java.util.regex.Pattern;
 /**
  * Splits one streamed interviewer reply into speech and its trailing control line
  * ({@code <<follow_up|next_question|wrap_up|end>>}), so the control line never reaches the browser.
- * Text is released as soon as it cannot be the start of a control line. Ported from the Phase 0 spike.
+ * Text is released as soon as it cannot be the start of a control line, so {@code 1 << 3} in a question is speech.
  * Not thread-safe: one instance per reply, used from the session's actor.
  */
 public final class ControlLineFilter {
 
     private static final Pattern CONTROL = Pattern.compile("<<\\s*([a-z_]+)\\s*>>\\s*$");
+    /** Any {@code <<words>>}, known or not: never speech. */
+    private static final Pattern MARKER = Pattern.compile("<<[\\sA-Za-z_-]{0,40}>>");
+    /** Text that more characters could still turn into a marker. */
+    private static final Pattern UNDECIDED = Pattern.compile("<<[\\sA-Za-z_-]{0,40}>?");
 
     private final StringBuilder all = new StringBuilder();
     private int released;
@@ -24,16 +28,27 @@ public final class ControlLineFilter {
         if (controlStart >= 0) {
             return "";
         }
-        int idx = all.indexOf("<<", Math.max(0, released - 1));
-        int safeEnd;
-        if (idx >= 0) {
-            controlStart = idx;
-            safeEnd = idx;
-        } else {
-            safeEnd = !all.isEmpty() && all.charAt(all.length() - 1) == '<' ? all.length() - 1 : all.length();
+        return releaseTo(safeEnd());
+    }
+
+    /** Up to where the text is certainly speech. Finds the control line on the way. */
+    private int safeEnd() {
+        for (int idx = all.indexOf("<<", released); idx >= 0; idx = all.indexOf("<<", idx + 1)) {
+            String rest = all.substring(idx);
+            if (MARKER.matcher(rest).lookingAt()) {
+                controlStart = idx;
+                return idx;
+            }
+            if (UNDECIDED.matcher(rest).matches()) {
+                return idx;
+            }
         }
-        String out = all.substring(released, Math.max(released, safeEnd));
-        released = Math.max(released, safeEnd);
+        return !all.isEmpty() && all.charAt(all.length() - 1) == '<' ? all.length() - 1 : all.length();
+    }
+
+    private String releaseTo(int end) {
+        String out = all.substring(released, end);
+        released = end;
         return out;
     }
 
@@ -42,14 +57,31 @@ public final class ControlLineFilter {
         if (controlStart >= 0) {
             return "";
         }
-        String out = all.substring(released);
-        released = all.length();
-        return out;
+        return cutOffControlLine(all.substring(released)) ? "" : releaseTo(all.length());
+    }
+
+    /** Whether a reply stopped in the middle of its control line, for example at the token limit. */
+    private static boolean cutOffControlLine(String held) {
+        if (!held.startsWith("<<")) {
+            return false;
+        }
+        String word = held.substring(2).replace(">", "").strip();
+        for (InterviewControl control : InterviewControl.values()) {
+            if (control.wireValue().startsWith(word)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The speech released so far exactly as it was sent, for a client that reconnects in the middle of a reply. */
+    public String releasedText() {
+        return all.substring(0, released);
     }
 
     /** All speech released so far (what gets saved as the interviewer turn). */
     public String spokenText() {
-        return all.substring(0, controlStart >= 0 ? controlStart : released).strip();
+        return releasedText().strip();
     }
 
     /**

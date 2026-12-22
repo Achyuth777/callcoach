@@ -32,7 +32,7 @@ Every message is one JSON object with a `type` field. Text fields are UTF-8. Max
 | `session.start` | `voiceMode: "speech" \| "typed"` | `READY` | Counts one interview against the daily limit. |
 | `turn.final` | `text` (1–4,000 chars after trim), optional `timing` | `LISTENING` | Candidate's answer (recognised speech). `timing`: see below. |
 | `answer.text` | `text` (1–4,000 chars after trim) | `LISTENING` | Typed answer (FR-28). Same handling as `turn.final`. |
-| `playback.finished` | `turnId` | `INTERVIEWER_SPEAKING` | Ignored if `turnId` is not the current interviewer turn. |
+| `playback.finished` | `turnId` | any | Counts only in `INTERVIEWER_SPEAKING`, for the current interviewer turn. Otherwise ignored: the voice can finish late. |
 | `question.repeat` | — | `LISTENING` | Re-sends the last interviewer turn (FR-29); no LLM call. |
 | `reply.retry` | — | `LISTENING`, only after `LLM_UNAVAILABLE` | Asks for the failed reply again; the answer is not saved twice. |
 | `session.pause` | — | `LISTENING`, `INTERVIEWER_SPEAKING` | FR-26. |
@@ -52,7 +52,7 @@ answer, or `null` if the silence setting ends answers sooner. Missing or invalid
 | `transcript.final` | `turnId, text` | Candidate turn as saved. |
 | `interviewer.text` | `turnId, delta` | Streamed reply text (control line already removed). |
 | `interviewer.text_end` | `turnId, control` | Reply complete. `control`: `follow_up \| next_question \| wrap_up \| end`. |
-| `session.snapshot` | `state, turns[{turnId, speaker, text}], elapsedSeconds, remainingSeconds` | After every attach (new or resumed). |
+| `session.snapshot` | `state, turns[{turnId, speaker, text, streaming?}], elapsedSeconds, remainingSeconds` | After every attach (new or resumed). `streaming: true` marks a reply still being written: its text so far, which the next `interviewer.text` continues. |
 | `timer` | `elapsedSeconds, remainingSeconds` | Every 15 s while not `PAUSED`. |
 | `error` | `code, retryable, message` | See §5. Does not change state by itself. |
 | `session.ended` | `reason`: `CANDIDATE \| INTERVIEWER \| TIME_LIMIT \| ABANDONED \| FAILED` | Last message; the server then closes the socket (1000). |
@@ -84,7 +84,7 @@ stream deltas as `interviewer.text`; on completion save the interviewer turn and
 | LLM reply completed (`control`) | | `wrap_up`/`follow_up`/`next_question`: → **INTERVIEWER_SPEAKING**, start watchdog. `end`: → **INTERVIEWER_SPEAKING**, end after playback. An empty reply (control line only) counts as failed, unless it is `end`. | | | |
 | LLM failed (after retry and fallback) | | text already streamed is saved and closed with `interviewer.text_end` (`follow_up`); send `error LLM_UNAVAILABLE` (retryable) → **LISTENING**; the client offers "Try again" (`reply.retry`). If the daily AI quota is used up: `error DAILY_LIMIT` instead. | | | |
 | `reply.retry` | — | — | — | after a failed reply: → **THINKING**, reply again (no new candidate turn). Otherwise `PROTOCOL`. | — |
-| `playback.finished` (current turn) or watchdog | | | ended-by-interviewer flag → **ENDED** (`INTERVIEWER`); otherwise → **LISTENING** | | |
+| `playback.finished` (current turn) or watchdog | ignored | ignored | ended-by-interviewer flag → **ENDED** (`INTERVIEWER`); otherwise → **LISTENING** | ignored | ignored |
 | `question.repeat` | — | — | — | re-send last interviewer turn → **INTERVIEWER_SPEAKING** | — |
 | `session.pause` | — | — | → **PAUSED** (turn counts as delivered) | → **PAUSED** | — |
 | `session.resume` | — | — | — | — | → **LISTENING** (→ **ENDED** `INTERVIEWER` if the paused turn was the goodbye) |
@@ -94,7 +94,7 @@ stream deltas as `interviewer.text`; on completion save the interviewer turn and
 | Paused for 10 min | | | | | → **ENDED** (`ABANDONED`) |
 | Socket closed / idle 60 s | detach; session ends after 2 min | detach (reply still completes and is saved) | detach | detach | detach |
 | Resume window (2 min) expired | discard | → **ENDED** (`ABANDONED`) | → **ENDED** (`ABANDONED`) | → **ENDED** (`ABANDONED`) | → **ENDED** (`ABANDONED`) |
-| Attach (new socket) | send `session.snapshot` | send `session.snapshot`; streaming continues | snapshot; the client speaks the current turn again | snapshot | snapshot |
+| Attach (new socket) | send `session.snapshot` | send `session.snapshot` with the reply so far; streaming continues | snapshot; the client speaks the current turn again | snapshot | snapshot |
 
 `ENDED` accepts nothing; the socket is closed after `session.ended`. Internal events that no longer apply (a late
 watchdog, a reply from a cancelled call) are ignored without an error.

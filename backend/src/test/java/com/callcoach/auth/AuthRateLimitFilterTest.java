@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.web.filter.ForwardedHeaderFilter;
 import org.springframework.web.servlet.ModelAndView;
 
 import jakarta.servlet.http.HttpSession;
@@ -60,6 +61,36 @@ class AuthRateLimitFilterTest {
     void readsAndSignedInRequestsAreNotLimitedHere() throws Exception {
         assertThat(allowed("GET", "/api/v1/auth/me", false)).isEqualTo(20);
         assertThat(allowed("POST", "/api/v1/interviews", true)).isEqualTo(20);
+    }
+
+    @Test
+    void madeUpAddressesDoNotGiveEndlessAttempts() throws Exception {
+        int allowed = 0;
+        for (int i = 0; i < 100; i++) {
+            allowed += forwardedLogin("198.51.100." + i + ", 203.0.113.9") ? 1 : 0;
+        }
+        assertThat(allowed).isEqualTo(LOGINS * AuthRateLimitFilter.PER_PROXY_FACTOR);
+        assertThat(forwardedLogin("192.0.2.1, 203.0.113.10")).isTrue(); // others are not locked out
+    }
+
+    @Test
+    void visitorsBehindTheSameProxyHaveTheirOwnLimit() throws Exception {
+        for (int i = 0; i < LOGINS; i++) {
+            assertThat(forwardedLogin("192.0.2.1, 203.0.113.9")).isTrue();
+        }
+        assertThat(forwardedLogin("192.0.2.1, 203.0.113.9")).isFalse();
+        assertThat(forwardedLogin("192.0.2.2, 203.0.113.9")).isTrue();
+    }
+
+    /** A login as it arrives in production, where Spring reads the forwarded headers first. */
+    private boolean forwardedLogin(String forwardedFor) throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", AuthRateLimitFilter.LOGIN_PATH);
+        request.setRemoteAddr("10.0.0.1");
+        request.addHeader("X-Forwarded-For", forwardedFor);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        new ForwardedHeaderFilter().doFilter(request, response,
+                (req, res) -> filter.doFilter(req, res, new MockFilterChain()));
+        return response.getStatus() == 200;
     }
 
     @Test
