@@ -31,7 +31,7 @@ export interface AnswerListenerEvents {
   /** "I'm done" with nothing heard: keep listening and ask again. */
   onNothingHeard(): void
   onFailure(failure: ListenFailure): void
-  /** The mic opened (a new answer, caption empty) or closed. */
+  /** The mic opened or closed. */
   onListeningChange?(listening: boolean): void
 }
 
@@ -77,6 +77,8 @@ export class AnswerListener {
   private finishing = false
   /** Text from earlier recognition sessions of this answer (after a restart). */
   private committed = ''
+  /** The answer began before an interruption, so its timing is not known. */
+  private continued = false
   private sessionFinal = ''
   private sessionInterim = ''
   private silenceTimer: ReturnType<typeof setTimeout> | undefined
@@ -96,18 +98,19 @@ export class AnswerListener {
     return this.ctor !== null
   }
 
-  /** Opens the mic for a new answer. */
-  start(): void {
+  /** Opens the mic for a new answer, or to go on with one: `heard` is what was said before an interruption. */
+  start(heard = ''): void {
     if (!this.ctor) {
       this.events.onFailure('unsupported')
       return
     }
     this.stop()
     this.active = true
-    this.committed = ''
+    this.committed = heard
+    this.continued = heard !== ''
     this.restarts = []
     this.clock = new SpeechClock(this.options.silenceMs)
-    this.events.onCaption('')
+    this.events.onCaption(heard)
     this.events.onListeningChange?.(true)
     this.begin()
   }
@@ -212,7 +215,7 @@ export class AnswerListener {
       endedBy: this.endedBy,
       detectMs: this.endedBy === 'silence' ? this.options.silenceMs : 0,
       recognitionMs: Date.now() - this.finishStartedAt,
-      speech: this.clock?.timing() ?? null,
+      speech: this.continued ? null : (this.clock?.timing() ?? null),
     }
     this.stop()
     if (text) {

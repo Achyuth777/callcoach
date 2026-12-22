@@ -333,6 +333,66 @@ describe('InterviewRoomPage', () => {
     expect(screen.getByLabelText('Your answer')).toHaveAttribute('readonly')
   })
 
+  const question = { turnId: '0', speaker: 'INTERVIEWER' as const, text: 'Q?' }
+  const listening = (...answers: string[]): ServerMessage => ({
+    type: 'session.snapshot', state: 'LISTENING', elapsedSeconds: 1, remainingSeconds: 599,
+    turns: [question, ...answers.map((text) => ({ turnId: '1', speaker: 'CANDIDATE' as const, text }))],
+  })
+
+  async function reconnect() {
+    act(() => FakeWebSocket.latest().drop())
+    await waitFor(() => expect(FakeWebSocket.instances).toHaveLength(2), { timeout: 3000 })
+    act(() => FakeWebSocket.latest().open())
+  }
+
+  it('sends an answer again when the connection was already dead', async () => {
+    await openRoom()
+    await connect()
+    server(listening())
+    fireEvent.change(screen.getByLabelText('Your answer'), { target: { value: 'An answer' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send answer' }))
+    await reconnect()
+    server(listening())
+    expect(sent()).toEqual([{ type: 'answer.text', text: 'An answer' }])
+  })
+
+  it('does not send an answer twice when the server had it', async () => {
+    await openRoom()
+    await connect()
+    server(listening())
+    fireEvent.change(screen.getByLabelText('Your answer'), { target: { value: 'An answer' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send answer' }))
+    await reconnect()
+    server(listening('An answer'))
+    expect(sent()).toEqual([])
+  })
+
+  it('a dropped connection keeps the first half of a spoken answer', async () => {
+    new FakeSpeechSynthesis().install()
+    FakeRecognition.install()
+    await openRoom()
+    await connect()
+    server(listening())
+    act(() => FakeRecognition.latest().hear('First half'))
+    await reconnect()
+    expect(screen.getByText('First half')).toBeInTheDocument()
+    server(listening())
+    act(() => FakeRecognition.latest().hear('second half'))
+    fireEvent.click(screen.getByRole('button', { name: "I'm done" }))
+    expect(sent()).toEqual([{ type: 'turn.final', text: 'First half second half' }])
+  })
+
+  it('puts the words already heard in the answer box when speech recognition fails', async () => {
+    new FakeSpeechSynthesis().install()
+    FakeRecognition.install()
+    await openRoom()
+    await connect()
+    server(listening())
+    act(() => FakeRecognition.latest().hear('I rebuilt billing'))
+    act(() => FakeRecognition.latest().fail('network'))
+    expect(screen.getByLabelText('Your answer')).toHaveValue('I rebuilt billing')
+  })
+
   it('keeps audio settings out of the way until asked for, and Escape returns to the button', async () => {
     new FakeSpeechSynthesis().install()
     FakeRecognition.install()

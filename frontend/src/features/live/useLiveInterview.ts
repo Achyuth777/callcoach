@@ -18,6 +18,13 @@ export interface SpeechObserver {
   silence(): void
 }
 
+/** An answer the server has not confirmed: a dead connection accepts messages that never arrive. */
+interface UnconfirmedAnswer {
+  message: ClientMessage
+  /** How many answers the server had before this one. */
+  answersBefore: number
+}
+
 /**
  * Connects the page to the interview's live session. Interviewer turns are spoken with the browser voice as they
  * stream in; `playback.finished` goes to the server once a turn has been spoken (or at once when the voice is off
@@ -35,6 +42,8 @@ export function useLiveInterview(
   const [timer] = useState(() => new ResponseTimer())
   const connection = useRef<LiveConnection | null>(null)
   const voice = useRef<InterviewerVoice | null>(null)
+  const unconfirmed = useRef<UnconfirmedAnswer | null>(null)
+  const answersSaved = useRef(0)
   const observer = useRef(speech)
   useEffect(() => {
     observer.current = speech
@@ -64,6 +73,18 @@ export function useLiveInterview(
       onMessage: (message) => {
         dispatch({ kind: 'server', message })
         routeToVoice(speaker, message)
+        if (message.type === 'transcript.final') {
+          answersSaved.current++
+          unconfirmed.current = null
+        } else if (message.type === 'session.snapshot') {
+          answersSaved.current = message.turns.filter((t) => t.speaker === 'CANDIDATE').length
+          const answer = unconfirmed.current
+          if (answer && answersSaved.current > answer.answersBefore) unconfirmed.current = null
+          else if (answer && message.state === 'LISTENING') {
+            live.send(answer.message)
+            timer.reset() // the time without a connection is not a response time
+          }
+        }
         if (message.type === 'transcript.final') timer.confirmed()
         else if (message.type === 'interviewer.text') {
           timer.firstText()
@@ -79,6 +100,7 @@ export function useLiveInterview(
       live.close()
       voice.current = null
       connection.current = null
+      unconfirmed.current = null
     }
   }, [interviewId, timer])
 
@@ -104,19 +126,29 @@ export function useLiveInterview(
       dispatch({ kind: sent ? 'sent' : 'not-sent' })
       return sent
     }
-    const sendAnswer = (message: ClientMessage, info: AnswerInfo) => {
-      const sent = send(message)
-      if (sent) timer.answerSent(info)
-      return sent
+    const keepUntilConfirmed = (message: ClientMessage) => {
+      unconfirmed.current = { message, answersBefore: answersSaved.current }
     }
     return {
       start: (voiceMode: 'speech' | 'typed') => send({ type: 'session.start', voiceMode }),
-      answer: (text: string) =>
-        sendAnswer({ type: 'answer.text', text }, { endedBy: 'typed', detectMs: 0, recognitionMs: 0 }),
+      /** False when not connected: the text stays in the answer box. */
+      answer: (text: string) => {
+        const message: ClientMessage = { type: 'answer.text', text }
+        const sent = send(message)
+        if (sent) {
+          keepUntilConfirmed(message)
+          timer.answerSent({ endedBy: 'typed', detectMs: 0, recognitionMs: 0 })
+        }
+        return sent
+      },
       spokenAnswer: (text: string, info: AnswerInfo) => {
         // The timing covers the whole answer, so it would be wrong for a cut one.
         const timing = text.length <= MAX_ANSWER_CHARS && info.speech ? { timing: info.speech } : {}
-        return sendAnswer({ type: 'turn.final', text: text.slice(0, MAX_ANSWER_CHARS), ...timing }, info)
+        const message: ClientMessage = { type: 'turn.final', text: text.slice(0, MAX_ANSWER_CHARS), ...timing }
+        keepUntilConfirmed(message) // before sending: if the connection has just dropped, it goes out after the reconnect
+        if (!connection.current?.send(message)) return
+        dispatch({ kind: 'sent' })
+        timer.answerSent(info)
       },
       repeat: () => send({ type: 'question.repeat' }),
       retry: () => send({ type: 'reply.retry' }),

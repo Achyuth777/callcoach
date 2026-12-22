@@ -90,6 +90,17 @@ describe('AnswerListener', () => {
     expect(answers).toEqual(['First part second part'])
   })
 
+  it('goes on with an answer from before an interruption, without a timing for it', () => {
+    listener.start('First part')
+    expect(captions).toEqual(['First part'])
+    vi.advanceTimersByTime(10_000) // time to find the thread again
+    expect(answers).toEqual([])
+    FakeRecognition.latest().hear('second part')
+    vi.advanceTimersByTime(1500)
+    expect(answers).toEqual(['First part second part'])
+    expect(infos).toEqual([expect.objectContaining({ speech: null })])
+  })
+
   it('a refused mic is reported and does not restart', () => {
     listener.start()
     FakeRecognition.latest().fail('not-allowed')
