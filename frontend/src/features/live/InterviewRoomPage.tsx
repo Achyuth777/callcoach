@@ -102,7 +102,7 @@ function Room({ interview }: { interview: Interview }) {
   const [turnPhase] = describeTurn(state, interviewer, voiceBusy, voiceOn, answerMode, spoken.listening)
   const talking = turnPhase === 'speaking' || (turnPhase === 'listening' && spoken.caption !== '')
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-3 sm:gap-4 sm:p-4 lg:min-h-160">
+    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-3 sm:gap-4 sm:p-4">
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-[1.75rem] border border-white/10 bg-white/5 px-5 py-3">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           <Wordmark onDark to="/interviews" />
@@ -168,7 +168,7 @@ function Room({ interview }: { interview: Interview }) {
       </div>
 
       <div role="group" aria-label="Call controls"
-        className="z-20 mx-auto flex w-fit max-w-full shrink-0 flex-wrap items-center justify-center gap-2 rounded-4xl border border-white/10 bg-ink p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_20px_50px_rgb(0_0_0/0.5)]">
+        className="relative z-20 mx-auto flex w-fit max-w-full shrink-0 flex-wrap items-center justify-center gap-2 rounded-4xl border border-white/10 bg-ink p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_20px_50px_rgb(0_0_0/0.5)]">
         {state.session === 'READY' && (
           <button type="button" onClick={begin} disabled={state.connection !== 'open'}
             className="rounded-full bg-white px-7 py-3 text-sm font-semibold text-ink hover:bg-mist disabled:opacity-50">

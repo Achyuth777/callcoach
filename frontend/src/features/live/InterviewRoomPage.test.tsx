@@ -427,10 +427,14 @@ describe('InterviewRoomPage', () => {
 
     expect(dock.className).toContain('shrink-0')
     expect(dock.className).not.toContain('sticky')
+    // The settings dialog is absolute against the dock, so the dock must stay a positioned containing block.
+    expect(dock.className).toContain('relative')
     expect(pane).toHaveClass('overflow-y-auto')
     expect(pane).toContainElement(conversation)
     expect(pane).toContainElement(answer)
     expect(pane).not.toContainElement(dock)
+    // A desktop min-height taller than a short window would push the in-flow dock below the fold.
+    expect(dock.parentElement?.className).not.toContain('min-h-160')
   })
 
   it('an ended interview cannot be entered again', async () => {
